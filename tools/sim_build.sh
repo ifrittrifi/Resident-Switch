@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Bangun simulasi boot x86-64. Lingkungan: MINE, WC, OUT (berisi libbas_recomp.a).
+set -euo pipefail
+: "${MINE:?}" "${WC:?}" "${OUT:?}"
+O=$OUT/rt
+mkdir -p "$O"
+CXX="clang++ -march=x86-64-v3 -std=gnu++17 -O1 -fno-fast-math -ffp-contract=off -fno-strict-aliasing -w -DVK_NO_PROTOTYPES -I$WC/runtime/include -I$MINE/runtime"
+for f in "$MINE/runtime/guest.cpp" "$MINE/runtime/memory.cpp" "$MINE/runtime/gx.cpp" "$MINE/runtime/config.cpp" "$MINE/runtime/gpu.cpp" "$MINE/runtime/shader_gx.cpp" "$MINE/runtime/fiber.cpp" "$MINE/sim/host.cpp" "$MINE/sim/layar.cpp" \
+         "$WC/runtime/src/ppc_helpers.cpp" "$WC/runtime/src/ppc_quantized.cpp" "$WC/runtime/src/fpu_helpers.cpp"; do
+  echo "clang $(basename "$f")"; $CXX -c "$f" -o "$O/$(basename "$f" .cpp).o"
+done
+LIB=$OUT/libbas_recomp.a
+nm --defined-only "$LIB" | awk '$2=="T" && $3 ~ /^func_[0-9A-F]+$/ && length($3)==13 {print substr($3,6)}' | sort -u > "$O/funcs.txt"
+{
+  echo '#include <stdint.h>'
+  echo 'struct CpuContext; struct RegEntry { uint32_t address; void (*fn)(CpuContext *); };'
+  sed 's/.*/extern "C" void func_&(CpuContext *);/' "$O/funcs.txt"
+  nm --defined-only "$LIB" | awk '$2=="T" && $3 ~ /^jaga_[0-9A-F]+$/ {print substr($3,6)}' | sort -u > "$O/jaga.txt"
+  sed 's/.*/extern "C" void jaga_&(CpuContext *);/' "$O/jaga.txt"
+  echo 'extern const RegEntry g_regTable[]; const RegEntry g_regTable[] = {'
+  awk 'NR==FNR {j[$1]=1; next} {print "{0x" $1 "u, " ($1 in j ? "jaga_" : "func_") $1 "},"}' "$O/jaga.txt" "$O/funcs.txt"
+  echo '};'
+  echo "extern const uint32_t g_regCount; const uint32_t g_regCount = $(wc -l < "$O/funcs.txt");"
+} > "$O/reg_table.cpp"
+$CXX -c "$O/reg_table.cpp" -o "$O/reg_table.o"
+WRAP=""
+for a in $(grep -oE '^(TRACE|SKIP)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$MINE/runtime/hooks.inc" | grep -oE '[0-9A-F]{8}$'); do
+  WRAP="$WRAP -Wl,--wrap=func_$a"
+done
+clang++ -fuse-ld=lld -rdynamic -pthread $WRAP "$O"/*.o "$LIB" -lm -ldl -o "$OUT/sim"
+ls -lh "$OUT/sim"

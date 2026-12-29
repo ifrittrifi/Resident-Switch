@@ -1,0 +1,160 @@
+# Job bersama untuk full-build.yml dan no-cache-build.yml (tidak dijalankan sendiri).
+#  incremental=false: semua dikompilasi dari nol, lalu objeknya disimpan ke cache.
+#  incremental=true : objek dipulihkan dari cache; hanya sumber yang berubah dikompilasi ulang.
+# Hasil: Resident-Switch.nro libbas_recomp.a, report.txt
+name: _build
+
+on:
+  workflow_call:
+    inputs:
+      incremental:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  recomp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Ambil repo sendiri
+        uses: actions/checkout@v4
+        with:
+          path: mine
+          persist-credentials: false
+
+      - name: Ambil WiiCompiled (dipin)
+        uses: actions/checkout@v4
+        with:
+          repository: patchzyy/Wiicompiled
+          ref: 77b333e271fe48c5ae5d3037e72730fd24bb9250
+          path: wc
+          persist-credentials: false
+
+      - name: Tambal akses memori WiiCompiled
+        run: python3 mine/tools/patch_wc.py wc
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Gabungkan modul REL dan rekompilasi
+        shell: bash
+        env:
+          RECOMP_GENERIC_DOL: ${{ runner.temp }}/out/romfs/main.dol
+        run: |
+          set -euo pipefail
+          mkdir -p wc/projects/re4/native/src "$RUNNER_TEMP/out/romfs"
+          python3 mine/tools/gabung_rel.py mine/main.dol mine/rel "$RECOMP_GENERIC_DOL" mine/runtime/modul_tetap.h
+          python3 mine/tools/buat_peta.py "$RECOMP_GENERIC_DOL" wc/projects/re4/re4-map.txt
+          cp mine/re4.yml wc/projects/re4/
+          cd wc
+          dotnet build translator/src/Translator.Cli/Translator.Cli.csproj -c Release > "$RUNNER_TEMP/dotnet.log" || { cat "$RUNNER_TEMP/dotnet.log"; exit 1; }
+          dotnet translator/src/Translator.Cli/bin/Release/net8.0/Translator.Cli.dll \
+            translate-recursive 0x8000403C --project projects/re4/re4.yml > "$GITHUB_WORKSPACE/translate.log" 2>&1 \
+            || { tail -n 80 "$GITHUB_WORKSPACE/translate.log"; exit 1; }
+          tail -n 15 "$GITHUB_WORKSPACE/translate.log"; ls build/re4/functions | wc -l
+          python3 "$GITHUB_WORKSPACE/mine/tools/periksa_terjemahan.py" build/re4/functions
+          python3 "$GITHUB_WORKSPACE/mine/tools/susun_panggilan.py" build/re4/functions
+
+      - name: Versi image devkitA64
+        id: image
+        run: |
+          docker pull devkitpro/devkita64:latest
+          echo "id=$(docker image inspect --format '{{.Id}}' devkitpro/devkita64:latest)" >> "$GITHUB_OUTPUT"
+
+      - name: Pulihkan cache objek
+        if: ${{ inputs.incremental }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/objcache
+          key: re4-obj-${{ steps.image.outputs.id }}-${{ github.run_id }}
+          restore-keys: |
+            re4-obj-${{ steps.image.outputs.id }}-
+
+      - name: Ambil MesaBO2-Switch (dipin)
+        uses: actions/checkout@v4
+        with:
+          repository: ifrittrifi/MesaBO2-Switch
+          ref: ec3db004e54066cacac044e3f051ec8e1e208472
+          path: mb
+          persist-credentials: false
+
+      - name: SDK Mesa Horizon (dicek SHA-256)
+        run: |
+          set -euo pipefail
+          out="$(sh mb/tools/fetch-sdk.sh "$RUNNER_TEMP/sdk")"
+          echo "$out" | tail -n1 >> "$GITHUB_ENV"
+
+      - name: Kompilasi runtime dan MesaBO2 (cepat, lebih dulu)
+        run: |
+          mkdir -p "$RUNNER_TEMP/objcache" "$RUNNER_TEMP/out"
+          docker run --rm -e MINE=/src/mine -e WC=/src/wc -e MB=/src/mb -e MESA_SDK=/mesa-sdk -e OUT=/out -e GITHUB_SHA \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$MESA_SDK:/mesa-sdk:ro" -v "$RUNNER_TEMP/out:/out" \
+            devkitpro/devkita64:latest bash /src/mine/tools/switch_build.sh runtime
+
+      - name: Kompilasi (devkitA64)
+        id: compile
+        env:
+          INCREMENTAL: ${{ inputs.incremental && '1' || '0' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/objcache" "$RUNNER_TEMP/out"
+          docker run --rm -e INCREMENTAL -e BUDGET=19200 \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/objcache:/objcache" -v "$RUNNER_TEMP/out:/out" \
+            devkitpro/devkita64:latest bash /src/mine/tools/compile_recomp.sh \
+            /src/wc/build/re4/functions /src/wc/runtime/include /out /objcache
+
+      - name: Simpan cache objek
+        if: always() && steps.compile.outcome != 'skipped'   # jangan simpan cache kosong
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/objcache
+          key: re4-obj-${{ steps.image.outputs.id }}-${{ github.run_id }}
+
+      - name: Link Resident-Switch.nro
+        shell: bash
+        run: |
+          docker run --rm -e MINE=/src/mine -e WC=/src/wc -e MB=/src/mb -e MESA_SDK=/mesa-sdk -e OUT=/out \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v "$MESA_SDK:/mesa-sdk:ro" -v "$RUNNER_TEMP/out:/out" \
+            devkitpro/devkita64:latest bash -c 'dkp-pacman -S --needed --noconfirm switch-zlib switch-libexpat >/dev/null && bash /src/mine/tools/switch_build.sh link' \
+            2>&1 | tee link.log
+
+      - name: Daftar simbol (untuk membaca profil di log)
+        shell: bash
+        run: |
+          zcat "$RUNNER_TEMP/out/Resident-Switch.map.gz" | awk '$2 ~ /^[tTwW]$/'
+
+      - name: Ringkasan
+        if: always()
+        run: cat "$RUNNER_TEMP/out/report.txt" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Unggah laporan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: laporan
+          path: |
+            translate.log
+            link.log
+            ${{ runner.temp }}/out/report.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Unggah NRO
+        uses: actions/upload-artifact@v4
+        with:
+          name: Resident-Switch
+          path: |
+            ${{ runner.temp }}/out/Resident-Switch.nro
+            ${{ runner.temp }}/out/Resident-Switch.map.gz
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Unggah library
+        uses: actions/upload-artifact@v4
+        with:
+          name: recomp-lib
+          path: ${{ runner.temp }}/out/libbas_recomp.a
+          retention-days: 3

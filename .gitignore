@@ -4,3 +4,4 @@ __pycache__/
 *.wbfs
 /game/
 *.zip
+runtime/modul_tetap.h

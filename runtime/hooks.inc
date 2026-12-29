@@ -1,0 +1,77 @@
+// Fungsi SDK yang diganti atau dicatat (lewat -Wl,--wrap). Alamat dari tools/kenali.py.
+#define ASLI(addr) extern "C" void __real_func_##addr(CpuContext *);
+TRACE(80175584, "OSExceptionInit")
+TRACE(8017B194, "__OSInterruptInit")
+TRACE(8017E334, "__OSThreadInit")
+// modul REL (modul.inc)
+SKIP(8017BE38, "OSLink", modul_link(c))
+SKIP(8017C060, "OSUnlink", modul_unlink(c))
+// perpindahan thread (threads.inc)
+ASLI(8017EB34)
+SKIP(8017EB34, "OSCreateThread", (thread_forget(c->gpr[3]), __real_func_8017EB34(c)))
+extern "C" void __wrap_func_8017725C(CpuContext *c) { thread_save_context(c); }
+extern "C" void __wrap_func_801772DC(CpuContext *c) { thread_load_context(c); }
+// tempat menyela thread yang berputar tanpa tidur (vi.inc)
+ASLI(8017B14C)
+extern "C" void __wrap_func_8017B14C(CpuContext *c) { __real_func_8017B14C(c); sela(c); }   // OSRestoreInterrupts
+// disc
+ASLI(801831C4)
+static void dvd_open_catat(uint32_t nama) {
+    static int n;
+    if (n++ < 400) host_log("[dvd] open \"%s\"", guest_str(nama).c_str());
+}
+SKIP(801831C4, "DVDOpen", (dvd_open_catat(c->gpr[3]), __real_func_801831C4(c)))
+SKIP(80183654, "DVDReadAsyncPrio", dvd_read_async(c))
+SKIP(8018373C, "DVDReadPrio", c->gpr[3] = dvd_read(c->gpr[3], c->gpr[4], c->gpr[5], c->gpr[6]))
+ASLI(80187468)
+extern "C" void __wrap_func_80187468(CpuContext *c) { while (dvd_deliver(c)) {} __real_func_80187468(c); }   // DVDGetCommandBlockStatus
+// pemuat berkas game (80094620) berputar menanyakan ini tanpa pernah tidur: hasil baca disc dan sinyal layar diantar dari sini
+static void status_drive(CpuContext *c) { while (dvd_deliver(c)) {} sela(c); c->gpr[3] = 0; }
+SKIP(80187530, "DVDGetDriveStatus", status_drive(c))
+SKIP(80187980, "DVDCancel", ([](CpuContext *x) { while (dvd_deliver(x)) {} x->gpr[3] = 0; }(c)))
+// grafis
+TRACE(801A00CC, "GXInit")
+ASLI(801A36FC)
+SKIP(801A36FC, "GXCopyDisp", (__real_func_801A36FC(c), gx_flush()))
+SKIP(801A2834, "GXDrawDone", gx_draw_done())
+ASLI(801A2780)
+SKIP(801A2780, "GXSetDrawSync", (gx_token_tulis(c->gpr[3] & 0xFFFF), __real_func_801A2780(c)))
+// suara: chip DSP tidak ada, pencampurannya di ax.inc
+SKIP(801767E4, "__OSInitAudioSystem", (void)0)
+SKIP(8019128C, "__AI_SRC_INIT", (void)0)
+SKIP(801930E0, "__AXOutInitDSP", (void)0)
+extern "C" void __wrap_func_80195678(CpuContext *) {}   // AXFXReverbHiExpCallback: kiriman aux belum dicampur ax.inc
+extern "C" void __wrap_func_80190F38(CpuContext *c) { g_aiAlamat = c->gpr[3] & 0x3FFFFFFF; g_aiPanjang = c->gpr[4]; }   // AIInitDMA
+// IOS
+SKIP(801C2DB8, "IOS_Open", c->gpr[3] = ios_open_path(c->gpr[3]))
+SKIP(801C2CA0, "IOS_OpenAsync", ios_open_async(c))
+SKIP(801C2F98, "IOS_Close", ios_close(c, false))
+SKIP(801C2ED8, "IOS_CloseAsync", ios_close(c, true))
+SKIP(801C3668, "IOS_Ioctl", ios_ioctl(c))
+SKIP(801C3530, "IOS_IoctlAsync", ios_ioctl_async(c))
+SKIP(801C39B8, "IOS_Ioctlv", ios_ioctlv(c))
+SKIP(801C38D4, "IOS_IoctlvAsync", ios_ioctlv_async(c))
+SKIP(801C3040, "IOS_ReadAsync", ios_rw(c, true, false))
+SKIP(801C3140, "IOS_Read", ios_rw(c, false, false))
+SKIP(801C3248, "IOS_WriteAsync", ios_rw(c, true, true))
+SKIP(801C3348, "IOS_Write", ios_rw(c, false, true))
+SKIP(801C3450, "IOS_SeekAsync", ios_seek_async(c))
+// Wii Remote: Bluetooth tidak ada, Classic Controller selalu terpasang di kanal 1 (pad.inc)
+SKIP(801DDE74, "WUD_tunggu_bluetooth", c->gpr[3] = 0)
+SKIP(801D7858, "WPADGetStatus", c->gpr[3] = 3)   // WPAD_STATE_SETUP; KPADInit (8020BDEC) menunggunya
+SKIP(801CC2B0, "WPADProbe", wpad_probe(c))
+SKIP(8020B6DC, "KPADRead", kpad_read(c))
+SKIP(801CC72C, "WPADControlMotor", (void)0)
+// pesan game: OSReport dicatat sekali tiap jenis (di Wii eceran tidak tampil di mana pun)
+static void pesan_game(const char *jenis, uint32_t fmt, uint32_t lr) {
+    static uint32_t sudah[60], n;
+    for (uint32_t i = 0; i < n; i++)
+        if (sudah[i] == fmt) return;
+    if (n >= 60) return;
+    sudah[n++] = fmt;
+    std::string teks = guest_str(fmt);
+    for (char &ch : teks)
+        if (ch == '\n' || ch == '\r') ch = ' ';
+    host_log("[game] %s lr=0x%08X: %s", jenis, lr, teks.c_str());
+}
+SKIP(80177828, "OSReport", pesan_game("OSReport", c->gpr[3], c->lr))

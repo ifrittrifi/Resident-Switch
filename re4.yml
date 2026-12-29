@@ -1,0 +1,34 @@
+schema_version: 1
+workspace_root: ../..
+
+project:
+  id: re4-rb4e08
+  display_name: Resident Evil 4 Wii Edition
+
+memory:
+  base: 0x80000000
+  size: 0x02400000         # MEM1 + wilayah modul REL (tools/gabung_rel.py)
+  sda_base: 0x80444A20    # r13
+  sda2_base: 0x80446B60   # r2
+
+inputs:
+  dol:
+    path: "%RECOMP_GENERIC_DOL%"
+
+translation:
+  function_map:
+    path: projects/re4/re4-map.txt
+  allow_unsupported_instructions: false
+
+runtime:
+  native_abi_directories: []
+  # Folder kosong. Bawaannya runtime/src: daftar fungsi pengganti Mario Kart Wii, yang alamatnya di game ini
+  # milik fungsi lain, sehingga panggilannya diterjemahkan salah.
+  native_registration_root: projects/re4/native/src
+
+output:
+  root: build/re4
+  functions: functions
+  runtime_config: RuntimeConfig.h
+  data_initializer: data_sections_init.cpp
+  base_manifest: base/base_manifest.json
