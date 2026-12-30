@@ -366,7 +366,9 @@ static bool kar_kain_jalan(CpuContext *c, bool pasang, uint32_t A, uint32_t B, u
 static bool kar_evt_tubuh(CpuContext *c) {              // sebelum SetObj18: ganti sumber tubuh
     const Karakter *k = karakter();
     const uint32_t leon = k ? t32(t32(kPG) + 80) : 0;
-    if (!leon || MemoryInline::Read8Slow(t32(kPG) + 20424) || c->gpr[3] != leon + t32(leon + 4 * 4)) return false;
+    // Tubuh Leon dikenali dari jenisnya (r7 = 1: nama model "pl00..", Event::ExePacket_SetOm), bukan dari berkasnya: dengan kostum
+    // Special 2 game mengambil tubuh cutscene dari berkas Leon kedua (pl00), bukan dari kostum yang dipakai (pl19).
+    if (!leon || MemoryInline::Read8Slow(t32(kPG) + 20424) || c->gpr[7] != 1) return false;
     c->gpr[3] = kar_isi(k->bagian[0].bin); c->gpr[4] = kar_isi(k->bagian[0].tpl);
     g_karKain[0] = 0;
     return true;
@@ -452,7 +454,10 @@ static void kar_sim_senjata(CpuContext *c) {
 }
 // g_simEvt: perintah skrip "evt r100s03": putar cutscene dari Evd/ di mana saja
 extern "C" void func_800F7430(CpuContext *);            // EventMgr::SetEvt(data, 0)
+extern "C" void func_801512C8(CpuContext *);         // SceExec
 static void kar_sim_evt(CpuContext *c) {
+    int no;                                             // "evt radio1": panggilan radio nomor 1, seperti naskah ruangan
+    if (sscanf(g_simEvt, "radio%d", &no) == 1) { g_simEvt[0] = 0; host_log("[skrip] radio %d", no); const uint32_t r8 = c->gpr[8]; c->gpr[8] = 0; panggil(c, func_801512C8, 0x14, 0x8007CECCu, uint32_t(no), 0, 2); c->gpr[8] = r8; return; }
     if (!g_simEvt[0]) return;
     const std::string nama = g_gameDir + "/Evd/" + g_simEvt + ".evd"; g_simEvt[0] = 0;
     FILE *f = std::fopen(nama.c_str(), "rb");

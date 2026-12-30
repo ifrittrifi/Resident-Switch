@@ -97,6 +97,9 @@ lambang Salazar) atau aksi (derek r30b, lift, saklar) tidak termasuk. `SIM_UJI_T
 3. **Simulasi PC** sampai gameplay.
    Hasil Switch pertama (31-12-2026, log versi fc73f6b): judul, menu, New Game, dan film jalan; menu 30-60 fps tanpa suara putus. Macet
    sesudah film pembuka dengan `character = krauser`: data karakter tertimpa pemutar film. Diperbaiki, diulang di simulasi, belum di Switch.
+   Hasil Switch kedua (31-12-2026, log versi 40b0b28): 5 menit main, r100 sampai rumah pertama, sekitar 30 fps. Tiga temuan, diperbaiki dan
+   diulang di simulasi, belum di Switch: macet di panggilan radio bila dering masih berbunyi (hook 8015145C); cutscene memakai Leon dengan
+   kostum Special 2 (tubuh dikenali dari jenis objek, bukan berkas); melewati film pembuka ikut membatalkan adegan mobil (naskah asli).
 4. **Boot di Switch**, lalu kontroler, save, suara, video.
 5. **Ukur dan percepat.**
 

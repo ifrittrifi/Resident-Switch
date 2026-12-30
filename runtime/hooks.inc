@@ -190,16 +190,38 @@ ASLI(8013564C)
 extern "C" void __wrap_func_8013564C(CpuContext *c) {   // PlClothMoveLeon
     if (kar_milik(c->gpr[3])) { kar_evt_tangan(c->gpr[3], kar_jari_ada(karakter())); kar_kain_jalan(c, false, c->gpr[4], c->gpr[5], c->gpr[6]); } else __real_func_8013564C(c);
 }
-// Simulasi tidak punya berkas suara percakapan: penantian aliran suara yang tak berujung dianggap siap. Di Switch fungsi aslinya dipakai apa adanya.
+// SceSleep/TaskSleep: di thread layar tambahan (radio, inventaris, toko) fungsi ini langsung kembali tanpa tidur, jadi menunggu suara,
+// disc, atau layar di sana adalah putaran murni; di Wii interupsi tetap berjalan. Di sini pekerjaan interupsi harus disisipkan sendiri,
+// kalau tidak seluruh game berhenti (macet di panggilan radio pertama, 31-12-2026).
+ASLI(8015145C)
+extern "C" void __wrap_func_8015145C(CpuContext *c) { __real_func_8015145C(c); sela(c); }
+// Simulasi tanpa berkas suara: aliran yang 5 detik tidak siap dianggap siap. Di Switch fungsi aslinya dipakai apa adanya.
 // Pembungkusnya harus selalu ada: daftar --wrap dibaca dari teks berkas ini tanpa melihat #ifndef.
 ASLI(800F9844)
 extern "C" void __wrap_func_800F9844(CpuContext *c) {
     __real_func_800F9844(c);
 #ifndef __SWITCH__
-    static int n;
-    if (!c->gpr[3]) n = 0; else if (++n > 40) { c->gpr[3] = 0; if (n % 2000 == 41) host_log("[sim] aliran suara tidak siap, dilewati"); }
+    static uint64_t sejak; static bool tunggu;
+    if (!c->gpr[3]) { if (tunggu) host_log("[sim] aliran suara siap sesudah %llu ms", (unsigned long long)((host_us() - sejak) / 1000)); tunggu = false; }
+    else if (!tunggu) { tunggu = true; sejak = host_us(); }
+    else if (host_us() - sejak > 5000000) { c->gpr[3] = 0; tunggu = false; host_log("[sim] aliran suara tidak siap, dilewati"); }
 #endif
 }
+// Film pembuka (st1 r120, 81934750): naskah aslinya menganggap melewati film = membatalkan semua pembuka, jadi adegan mobil dan
+// panggilan radio pertama ikut hilang. Di sini tombol lewati hanya berlaku untuk filmnya. Panggilan ini hanya terjadi bila dibatalkan.
+ASLI(801159B0)
+extern "C" void __wrap_func_801159B0(CpuContext *c) {
+    if (c->lr == 0x8193483Cu) {
+        const uint32_t a = t32(kPG) + 0x52CC + 4;            // Scenario_flg[1], SCF_R120_EVENT_CANCEL = 59
+        MemoryInline::Write32Slow(a, t32(a) & ~0x10u);
+        host_log("[film] pembuka dilewati, adegan mobil tetap diputar");
+        return;
+    }
+    __real_func_801159B0(c);
+}
+// GXPeekZ membaca kedalaman langsung dari EFB (0xC8000000); hanya untuk silau matahari dan lampu. Belum didukung: dianggap tertutup.
+ASLI(801A2A0C)
+extern "C" void __wrap_func_801A2A0C(CpuContext *c) { MemoryInline::Write32Slow(c->gpr[5], 0); }
 ASLI(80067150)
 extern "C" void __wrap_func_80067150(CpuContext *c) {
 #ifndef __SWITCH__
