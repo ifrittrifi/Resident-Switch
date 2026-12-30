@@ -18,8 +18,8 @@ menggelinding r10a sampai selesai. **NRO belum pernah dibangun dan belum pernah 
 | `tools/ambil_bahan.sh`, `ambil_uji.sh` | Termux: ekstrak RVZ, kemas kode, kemas data uji |
 | `tools/kenali.py`, `cari_simbol.py`, `buat_peta.py` | cari alamat SDK, buat peta fungsi |
 
-Workflow (semua manual): `translate` (lulus dengan peta lama 38.142 fungsi; peta baru 39.211 fungsi belum dijalankan di Actions), `full-build`, `no-cache-build`
-(keduanya belum pernah dijalankan).
+Workflow (semua manual): `translate` (lulus dengan peta lama 38.142 fungsi; peta baru 39.211 fungsi), `full-build` (lulus), `no-cache-build`
+(memakai cache objek; belum pernah dijalankan).
 
 ## Pasang di Switch
 
@@ -95,6 +95,8 @@ lambang Salazar) atau aksi (derek r30b, lift, saklar) tidak termasuk. `SIM_UJI_T
 1. **Kenali bahan.** Lulus: alamat SDK untuk layar, thread, disc, suara, kontroler, dan alarm diketahui.
 2. **Terjemahkan.** Lulus: 0 opcode tidak dikenal, 0 lompatan tidak terselesaikan, semua hook utuh.
 3. **Simulasi PC** sampai gameplay.
+   Hasil Switch pertama (31-12-2026, log versi fc73f6b): judul, menu, New Game, dan film jalan; menu 30-60 fps tanpa suara putus. Macet
+   sesudah film pembuka dengan `character = krauser`: data karakter tertimpa pemutar film. Diperbaiki, diulang di simulasi, belum di Switch.
 4. **Boot di Switch**, lalu kontroler, save, suara, video.
 5. **Ukur dan percepat.**
 

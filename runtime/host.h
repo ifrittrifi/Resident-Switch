@@ -8,6 +8,7 @@ void host_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 /* Menghentikan thread guest setelah kesalahan fatal; tidak pernah kembali. */
 void host_guest_halt(void) __attribute__((noreturn));
 const uint8_t *guest_ptr(uint32_t addr, uint32_t len);   /* NULL bila di luar RAM */
+extern const uint32_t guest_mem1_n;                      /* panjang wilayah mulai 0x80000000: MEM1, modul REL, ruang karakter */
 int guest_load_dol(const char *path);
 int guest_load_fst(const char *fstPath, const char *gameDir);   /* sesudah load_dol */
 void guest_run(void);

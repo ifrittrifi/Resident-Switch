@@ -24,7 +24,8 @@ void sim_tumpukan(const char *);   // sim/host.cpp
 // (tools/patch_wc.py). Celah di antaranya tidak dipakai.
 // Sesudah MEM1 ada wilayah modul REL (modul.inc): di Wii alamat itu kosong.
 static_assert(kModulAwal == 0x81800000u);
-constexpr uint32_t MEM1_N = kModulUjung - 0x80000000u, MEM2_N = 0x04000000, BLOK_N = 0x10000000 + MEM2_N;
+// sesudahnya lagi ruang cheat character.
+constexpr uint32_t MEM1_N = kModulUjung + kRuangKarakter - 0x80000000u, MEM2_N = 0x04000000, BLOK_N = 0x10000000 + MEM2_N;
 uint8_t *g_basBlokDasar;   // = blok - 0x80000000; disalin ke register x28 di awal tiap thread game (guest.cpp)
 #ifndef __SWITCH__
 uint8_t *g_basDasar;
@@ -164,6 +165,7 @@ uint8_t *Memory::GetPointer(uint32_t a, size_t len) {
     return p;
 }
 
+extern "C" const uint32_t guest_mem1_n = MEM1_N;
 extern "C" const uint8_t *guest_ptr(uint32_t a, uint32_t len) { return ptr(a, len); }
 extern "C" void guest_mmio_status(void) {
     host_log("[status] mmio baca=%llu tulis=%llu terakhir=0x%08X akses_salah=%llu",
@@ -213,7 +215,7 @@ extern "C" int guest_load_dol(const char *path) {
         {0x80000020, 0x0D15EA5E}, {0x80000024, 1}, {0x80000028, 0x01800000}, {0x8000002C, 0x00000023},
         {0x80000034, 0x817FEC60}, {0x800000F0, 0x01800000}, {0x800000F8, 243000000}, {0x800000FC, 729000000},
         {0x80003100, 0x01800000}, {0x80003104, 0x01800000}, {0x80003118, 0x04000000}, {0x8000311C, 0x04000000},
-        {0x80003120, 0x93400000}, {0x80003124, 0x90000800}, {0x80003128, strcasecmp(config().character, "leon") ? uint32_t(kArenaKarakter) : 0x933E0000u},
+        {0x80003120, 0x93400000}, {0x80003124, 0x90000800}, {0x80003128, 0x933E0000},
         {0x80003130, 0x933E0000}, {0x80003134, 0x93400000}, {0x80003138, 0x00000011}};
     for (auto &e : init) wr<uint32_t>(e.a, e.v);
     static const char id[8] = {'R', 'B', '4', 'E', '0', '8', 0, 0};

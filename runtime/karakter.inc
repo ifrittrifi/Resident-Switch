@@ -2,9 +2,10 @@
 // Mengganti pl_type membuat game macet: cutscene hanya mendaftarkan model Leon bila pl_type 0 (Event::ExeBeginEvt), dan tabel
 // berkas senjata karakter lain hampir kosong. Di sini gerakan, senjata, dan menu tetap milik Leon; yang dibelokkan
 // hanya sumber model di tiga fungsi: setModel, setRightHand, setLeftHand. 26 tulang pertama semua karakter manusia sama.
-// Berkas karakter dibaca ke 3 MB teratas arena MEM2 (memory.cpp menurunkan batas arenanya). Tidak bisa lebih tinggi: game
-// menganggap penunjuk mulai 0x933E0000 tidak sah. Disertakan dari hooks.inc.
-constexpr uint32_t kKarakter = kArenaKarakter, kKarakterMaks = 0x933E0000u - kArenaKarakter;
+// Berkas karakter dibaca ke ruang 3 MB sesudah modul REL, di luar RAM Wii. Jangan memakai MEM2: game membaginya dengan alamat
+// tetap tanpa bertanya batas arena (80115BCC); heap 5 = 0x92C1FB00-0x932E0000 dipakai pemutar film. Dulu ditaruh di 0x930E0000
+// dan tertimpa film pembuka: New Game macet di Switch. Game menganggap penunjuk 0x80000000-0x933DFFFF sah. Disertakan dari hooks.inc.
+constexpr uint32_t kKarakter = kModulUjung, kKarakterMaks = kRuangKarakter, kKarakterUjung = kKarakter + kKarakterMaks;
 constexpr uint32_t kPPL = 0x8043DEA0u;                 // pPL
 struct Bagian { uint8_t bin, tpl; char peran; };        // B tubuh, K kepala, W wajah (bisa berubah raut), R rambut, + tambahan
 enum : uint8_t { KAIN_DIAM, KAIN_ADA, KAIN_ADA2, KAIN_LUIS, KAIN_ASHLEY };
@@ -62,7 +63,7 @@ static const Karakter *kar_muat(const char *nama) {
     if (f && std::fread(h, 1, sizeof h, f) == sizeof h) n = mbe(h + 0x24);
     uint8_t *p = n && n <= kKarakterMaks ? mtulis(kKarakter, n) : nullptr;
     if (!p || std::fseek(f, 0x400, SEEK_SET) || std::fread(p, 1, n, f) != n) { host_log("[karakter] %s gagal dibaca (%u byte)", k->berkas, n); k = nullptr; }
-    else { g_karSisa = (kKarakter + n + 31) & ~31u; if (g_karSisa + 0x2000 > 0x933E0000u) g_karSisa = 0; host_log("[karakter] %s: %u byte dari %s", k->nama, n, k->berkas); }
+    else { g_karSisa = (kKarakter + n + 31) & ~31u; if (g_karSisa + 0x2000 > kKarakterUjung) g_karSisa = 0; host_log("[karakter] %s: %u byte dari %s", k->nama, n, k->berkas); }
     if (f) std::fclose(f);
     kar_jurus_muat(k);
     return k;
@@ -109,7 +110,7 @@ static void kar_dasar(uint32_t bin, float *v, uint32_t awal = 10) {
 static uint32_t kar_pisau(uint32_t pisau, uint32_t tubuhLeon, uint32_t tubuhSendiri, uint32_t awal = 10, uint32_t tempat = 256) {
     float a[3], b[3]; kar_dasar(tubuhLeon, a, awal); kar_dasar(tubuhSendiri, b, awal);
     const uint32_t n = t16(pisau + 0x38), baru = g_karSisa + tempat;
-    if ((std::fabs(a[0] - b[0]) < 1 && std::fabs(a[1] - b[1]) < 1) || !g_karSisa || baru + 0x80 + n * 8 > 0x933E0000u) return pisau;
+    if ((std::fabs(a[0] - b[0]) < 1 && std::fabs(a[1] - b[1]) < 1) || !g_karSisa || baru + 0x80 + n * 8 > kKarakterUjung) return pisau;
     for (uint32_t i = 0; i < 0x80; i += 4) MemoryInline::Write32Slow(baru + i, t32(pisau + i));
     for (uint32_t o : {0x00u, 0x0Cu, 0x10u, 0x14u, 0x1Cu, 0x30u, 0x34u, 0x40u, 0x44u})
         if (const uint32_t v = t32(pisau + o); v && !(v & 0x80000000u) && !(o >= 0x40 && t32(pisau + 0x3C) <= 0x20030817u)) MemoryInline::Write32Slow(baru + o, pisau + v);
@@ -236,7 +237,7 @@ constexpr uint8_t kGerak[] = {0x9D, 0x9E, 0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0x
 static uint32_t g_gerak[sizeof kGerak], g_gerak25, g_gerakUjung;
 static void kar_jurus_muat(const Karakter *k) {
     std::memset(g_gerak, 0, sizeof g_gerak); g_gerak25 = 0;
-    uint32_t a = g_gerakUjung = (g_karSisa ? g_karSisa : 0x933E0000u - 0x4000) + 0x4000;
+    uint32_t a = g_gerakUjung = (g_karSisa ? g_karSisa : kKarakterUjung - 0x4000) + 0x4000;
     if (!k || !k->tipe || !g_karSisa) return;
     int n = 0;
     auto baca = [&](const char *berkas, uint32_t butir) -> uint32_t {
@@ -246,7 +247,7 @@ static void kar_jurus_muat(const Karakter *k) {
         if (!std::fseek(f, 0x400, SEEK_SET) && std::fread(t, 1, sizeof t, f) == sizeof t) {
             const uint32_t o = mbe(t + butir * 4); uint32_t u = o + 0x8000;     // sampai butir berikutnya, paling banyak 32 KB
             for (uint32_t i = 4; i < sizeof t / 4; i++) if (const uint32_t v = mbe(t + i * 4); v > o && v < u) u = v;
-            if (o >= 0x40 && a + (u - o) <= 0x933E0000u && !std::fseek(f, long(0x400 + o), SEEK_SET) && std::fread(mtulis(a, u - o), 1, u - o, f) == u - o && t16(a)) { h = a; a = (a + (u - o) + 31) & ~31u; n++; }
+            if (o >= 0x40 && a + (u - o) <= kKarakterUjung && !std::fseek(f, long(0x400 + o), SEEK_SET) && std::fread(mtulis(a, u - o), 1, u - o, f) == u - o && t16(a)) { h = a; a = (a + (u - o) + 31) & ~31u; n++; }
         }
         std::fclose(f);
         return h;
@@ -457,7 +458,7 @@ static void kar_sim_evt(CpuContext *c) {
     FILE *f = std::fopen(nama.c_str(), "rb");
     if (!f) { host_log("[skrip] %s tidak ada", nama.c_str()); return; }
     std::fseek(f, 0, SEEK_END); const uint32_t n = uint32_t(std::ftell(f)), a = g_karSisa ? g_gerakUjung : kKarakter;
-    if (a + n > 0x933E0000u) { host_log("[skrip] cutscene terlalu besar"); std::fclose(f); return; }
+    if (a + n > kKarakterUjung) { host_log("[skrip] cutscene terlalu besar"); std::fclose(f); return; }
     std::fseek(f, 0, SEEK_SET); const size_t b = std::fread(mtulis(a, n), 1, n, f); std::fclose(f);
     host_log("[skrip] cutscene %zu byte: %u", b, panggil(c, func_800F7430, 0x8032F83Cu, a, 0));
 }

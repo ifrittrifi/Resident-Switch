@@ -138,7 +138,7 @@ uint32_t bagian_byte(uint32_t fmt) { return comp_bytes(fmt); }
 void attr_dasar(Attr &x, int array) {
     if (x.mode < 2) return;
     const uint32_t ram = arr_base[array] & 0x1FFFFFFF;
-    x.limit = ram < 0x01800000u ? 0x01800000u - ram : ram >= 0x10000000u && ram < 0x14000000u ? 0x14000000u - ram : 0;
+    x.limit = ram < guest_mem1_n ? guest_mem1_n - ram : ram >= 0x10000000u && ram < 0x14000000u ? 0x14000000u - ram : 0;
     x.base = x.limit ? phys(ram, 1) : nullptr;
     if (!x.base) x.limit = 0;
     x.stride = arr_stride[array];
