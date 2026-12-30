@@ -824,6 +824,11 @@ void salin_efb(uint32_t data) {
         d.warna = rgba(ar & 255, gb >> 8 & 255, gb & 255, alfa_efb ? ar >> 8 & 255 : 255);
         d.kedalaman = float(bpreg[0x51] & 0xFFFFFF) / 16777215.0f;
         if (d.bagian) g_build.perintah.push_back(d);
+#ifndef __SWITCH__
+        static const bool rinci = getenv("SIM_EFB"); static std::map<uint64_t, int> pernah;
+        if (rinci && pernah[uint64_t(d.warna) << 32 | uint32_t(d.asal[2]) << 16 | uint32_t(d.asal[3]) << 4 | d.bagian]++ == 0)
+            host_log("[efb] hapus xfb=%d %d,%d %dx%d warna=%08X bagian=%u z=%f", xfb, d.asal[0], d.asal[1], d.asal[2], d.asal[3], d.warna, d.bagian, d.kedalaman);
+#endif
     }
     if (xfb) terbitkan();
 }

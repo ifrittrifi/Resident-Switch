@@ -39,6 +39,12 @@ enum : uint32_t {
     kAXOutAiCallback = 0x80192FC8,
     kAIDCallback = 0x8043E788,
 
+    // keadaan game (cheat.inc)
+    kPG = 0x8043D580,               // penunjuk: +20382 u16 tamat, +20392 u32 uang, +20396 u16 ruangan
+    kPSys = 0x8043D584,             // penunjuk: +4 u32 pembuka konten
+    kDataPedagang = 0x8031F7B0,
+    kKey = 0x80332E80,              // tombol: +16 u64 ditahan, +24 u64 baru ditekan
+
     // kontroler
     kJenisEkstensi = 0x8033E594,
 };

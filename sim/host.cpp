@@ -224,7 +224,7 @@ static void *skrip_thread(void *path) {
     FILE *f = fopen(static_cast<const char *>(path), "r");
     char b[256], w[100];
     while (f && fgets(b, sizeof b, f)) {
-        long a = 0, c = 0;
+        long a = 0, c = 0; float fx, fy, fz;
         if (sscanf(b, " press %99s %ld", w, &a) == 2) ketuk(w, a, 60);
         else if (sscanf(b, " wait %ld", &a) == 1) ms(a);
         else if (float x, y; sscanf(b, " stik %f %f %ld", &x, &y, &a) == 3) { g_stik[0] = x; g_stik[1] = y; ms(a); g_stik[0] = g_stik[1] = 0; }
@@ -238,6 +238,23 @@ static void *skrip_thread(void *path) {
                 if (g && word(g + 20396) >> 16 == 0x120) { poke(g + 20396, uint32_t(a) << 16 | (word(g + 20396) & 0xFFFF)); host_log("[skrip] ruangan 120 -> %lx", a); }
                 ms(2);
             }
+        } else if (sscanf(b, " titik %ld", &a) == 1) {   // pindahkan pemain ke titik ruangan (EMI) pertama berjenis A
+            const uint32_t g = word(0x8043D580u), pl = word(0x8043DEA0u), emi = word(g + 20272);
+            const uint32_t n = word(emi);
+            host_log("[skrip] pemain 0x%08X di %08X %08X %08X, EMI 0x%08X isi %08X %08X", pl, word(pl + 148), word(pl + 152), word(pl + 156), emi, n, word(emi + 4));
+            for (uint32_t i = 0; i < 64 && i < n; i++) {
+                const uint32_t e = emi + 8 + i * 64;
+if (word(e) >> 24 != uint32_t(a)) continue;
+                for (int k = 0; k < 3; k++) poke(pl + 148 + k * 4, word(e + 4 + k * 4));
+                float f[3]; for (int k = 0; k < 3; k++) { const uint32_t v = word(e + 4 + k * 4); memcpy(f + k, &v, 4); }
+                host_log("[skrip] pemain dipindah ke titik %u: %.0f %.0f %.0f", i, f[0], f[1], f[2]);
+                break;
+            }
+        } else if (sscanf(b, " posisi %f %f %f", &fx, &fy, &fz) == 3) {
+            const uint32_t pl = word(0x8043DEA0u);
+            uint32_t v[3]; memcpy(v, &fx, 4); memcpy(v + 1, &fy, 4); memcpy(v + 2, &fz, 4);
+            for (int i = 0; i < 3; i++) poke(pl + 148 + i * 4, v[i]);
+            host_log("[skrip] pemain dipindah ke %.0f %.0f %.0f", fx, fy, fz);
         } else if (sscanf(b, " potret %99s", w) == 1) {
             pthread_mutex_lock(&g_potretLock); g_potret = w; pthread_mutex_unlock(&g_potretLock);
             for (int i = 0; i < 600; i++) {

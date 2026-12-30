@@ -78,3 +78,23 @@ static void pesan_game(const char *jenis, uint32_t fmt, uint32_t lr) {
     host_log("[game] %s lr=0x%08X: %s", jenis, lr, teks.c_str());
 }
 SKIP(80177828, "OSReport", pesan_game("OSReport", c->gpr[3], c->lr))
+// cheat (cheat.inc)
+#include "cheat.inc"
+ASLI(80032070)
+extern "C" void __wrap_func_80032070(CpuContext *c) { cheat_unlock(); __real_func_80032070(c); }   // ExtFlagChk
+ASLI(8003590C)
+extern "C" void __wrap_func_8003590C(CpuContext *c) { if (cheat_bisa_reload(c)) c->gpr[3] = 1; else __real_func_8003590C(c); }   // cItemMgr::reloadable
+ASLI(80035A64)
+extern "C" void __wrap_func_80035A64(CpuContext *c) { if (cheat_reload(c)) c->gpr[3] = 1; else __real_func_80035A64(c); }   // cItemMgr::reload
+ASLI(8003AD98)
+extern "C" void __wrap_func_8003AD98(CpuContext *c) { __real_func_8003AD98(c); cheat_ruangan(c); }   // MerchantRoomInit
+ASLI(8007DF3C)
+extern "C" void __wrap_func_8007DF3C(CpuContext *c) {   // cActionButton::set
+    const uint32_t daftar = c->gpr[3], jenis = c->gpr[4], fungsi = c->gpr[6], tanda = c->gpr[8];
+    __real_func_8007DF3C(c);
+    cheat_qte_pasang(daftar, jenis, fungsi, tanda);
+}
+ASLI(8007D838)
+extern "C" void __wrap_func_8007D838(CpuContext *c) { if (cheat_qte_jawab(c->gpr[4])) c->gpr[3] = 1; else __real_func_8007D838(c); }   // cActionButton::checkButton
+ASLI(8012A46C)
+extern "C" void __wrap_func_8012A46C(CpuContext *c) { __real_func_8012A46C(c); cheat_qte_tekan(); }   // PadRead

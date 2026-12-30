@@ -63,7 +63,8 @@ def main(p_dol, p_rel, p_out, p_inc, pilih=None):
         for i, (o, z, kode) in enumerate(m.bag):
             if not o and z: m.rumah[i] = a; a = RATA(a + z)
         m.bssz = a - m.bssa
-    ujung = RATA(a, 0x10000)
+    ruang = RATA(a, 0x1000)                   # 4 KB untuk tabel buatan runtime (cheat.inc)
+    ujung = RATA(ruang + 0x1000, 0x10000)
 
     isi = bytearray(bss - AWAL)
     for m in mod:
@@ -99,7 +100,7 @@ def main(p_dol, p_rel, p_out, p_inc, pilih=None):
     open(p_out, "wb").write(dol)
     with open(p_inc, "w") as f:
         f.write("// Dibuat tools/gabung_rel.py. Alamat tetap tiap modul REL.\n#pragma once\n#include <stdint.h>\n")
-        f.write(f"constexpr uint32_t kModulAwal = {AWAL:#x}, kModulData = {data:#x}, kModulBss = {bss:#x}, kModulUjung = {ujung:#x};\n")
+        f.write(f"constexpr uint32_t kModulAwal = {AWAL:#x}, kModulData = {data:#x}, kModulBss = {bss:#x}, kModulRuang = {ruang:#x}, kModulUjung = {ujung:#x};\n")
         f.write("struct ModulTetap { uint32_t id, data, dataN, bss, bssN, prolog, epilog, unresolved, tanda; const char *nama; };\n")
         f.write("constexpr ModulTetap kModul[] = {\n")
         for m in sorted(mod, key=lambda m: m.id):

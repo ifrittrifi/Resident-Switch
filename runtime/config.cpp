@@ -5,23 +5,48 @@
 #include <stdio.h>
 #include <string.h>
 
+static const char kCheat[] =
+    "\n[cheat]\n"
+    "# true / false. Buka semua: tingkat Professional, kostum, senjata bonus, Separate Ways, Assignment Ada, Mercenaries dan karakternya\n"
+    "# Menjadi permanen bila data sistem disimpan\n"
+    "unlock_everything = false\n"
+    "# true / false. Reload selalu mengisi penuh, tanpa amunisi cadangan\n"
+    "unlimited_ammo = false\n"
+    "# true / false. Semua senjata dan perlengkapannya dijual pedagang sejak awal\n"
+    "all_weapon_in_shop = false\n"
+    "# 1 - 99999999: uang diisi ulang ke jumlah ini tiap masuk ruangan bila kurang; false = mati\n"
+    "money = false\n"
+    "# true / false. Tombol QTE tertekan sendiri, baik tekan berulang (lari dari batu) maupun tekan sekali (menghindar)\n"
+    "auto_qte = false\n";
+
+static bool ya(const char *v) { return !strcmp(v, "1") || !strcmp(v, "true"); }
+
 static Config muat() {
     Config c;
     const std::string path = bas_path("config.ini");
+    bool ada = false;
     if (FILE *f = fopen(path.c_str(), "r")) {
         char b[256], k[64], v[64];
         while (fgets(b, sizeof b, f)) {
             if (char *p = strchr(b, '#')) *p = 0;
             if (sscanf(b, " %63[a-z_] = %63s", k, v) != 2) continue;
             if (!strcmp(k, "resolution")) c.resolusi = std::clamp(atoi(v), 0, 3);
-            else if (!strcmp(k, "profil")) c.profil = !strcmp(v, "1") || !strcmp(v, "true");
+            else if (!strcmp(k, "profil")) c.profil = ya(v);
+            else if (!strcmp(k, "unlock_everything")) { c.unlock_everything = ya(v); ada = true; }
+            else if (!strcmp(k, "unlimited_ammo")) c.unlimited_ammo = ya(v);
+            else if (!strcmp(k, "all_weapon_in_shop")) c.all_weapon_in_shop = ya(v);
+            else if (!strcmp(k, "money")) c.money = int(std::clamp(atof(v), 0.0, 99999999.0));   // "false" = 0
+            else if (!strcmp(k, "auto_qte")) c.auto_qte = ya(v);
         }
         fclose(f);
+        if (!ada && (f = fopen(path.c_str(), "a"))) { fputs(kCheat, f); fclose(f); }
     } else if ((f = fopen(path.c_str(), "w"))) {
         fprintf(f, "[video]\n# 1 = asli Wii (paling ringan), 2 = 2x (bawaan), 3 = 3x, 0 = ikut layar (2 handheld, 3 dock)\nresolution = %d\n", c.resolusi);
+        fputs(kCheat, f);
         fclose(f);
     }
     host_log("[config] resolution=%d profil=%d", c.resolusi, c.profil);
+    host_log("[config] unlock=%d ammo=%d senjata=%d uang=%d qte=%d", c.unlock_everything, c.unlimited_ammo, c.all_weapon_in_shop, c.money, c.auto_qte);
     return c;
 }
 const Config &config() {
