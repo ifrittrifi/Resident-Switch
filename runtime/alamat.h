@@ -38,4 +38,7 @@ enum : uint32_t {
     kAXOutNewFrame = 0x80192D68,
     kAXOutAiCallback = 0x80192FC8,
     kAIDCallback = 0x8043E788,
+
+    // kontroler
+    kJenisEkstensi = 0x8033E594,
 };

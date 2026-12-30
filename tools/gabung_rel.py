@@ -100,11 +100,11 @@ def main(p_dol, p_rel, p_out, p_inc, pilih=None):
     with open(p_inc, "w") as f:
         f.write("// Dibuat tools/gabung_rel.py. Alamat tetap tiap modul REL.\n#pragma once\n#include <stdint.h>\n")
         f.write(f"constexpr uint32_t kModulAwal = {AWAL:#x}, kModulData = {data:#x}, kModulBss = {bss:#x}, kModulUjung = {ujung:#x};\n")
-        f.write("struct ModulTetap { uint32_t id, data, dataN, bss, bssN, prolog, epilog, unresolved; const char *nama; };\n")
+        f.write("struct ModulTetap { uint32_t id, data, dataN, bss, bssN, prolog, epilog, unresolved, tanda; const char *nama; };\n")
         f.write("constexpr ModulTetap kModul[] = {\n")
         for m in sorted(mod, key=lambda m: m.id):
             e = [m.rumah[k] + o if k else 0 for k, o in zip(m.sek, m.off)]
-            f.write("    {%d, %#x, %#x, %#x, %#x, %#x, %#x, %#x, \"%s\"},\n" % (m.id, m.data, m.dataz, m.bssa, m.bssz, *e, m.nama))
+            f.write("    {%d, %#x, %#x, %#x, %#x, %#x, %#x, %#x, %#x, \"%s\"},\n" % (m.id, m.data, m.dataz, m.bssa, m.bssz, *e, u32(m.b, 36) ^ m.bss, m.nama))
         f.write("};\n")
     print(f"{len(mod)} modul, kode sampai {data:08X}, data sampai {bss:08X}, bss sampai {ujung:08X}, {len(batu)} batu loncatan")
     if kosong: print("rujukan ke modul yang tidak disertakan:", *(f"{a}->{b}" for a, b in sorted(kosong)))

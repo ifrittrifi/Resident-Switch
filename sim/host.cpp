@@ -2,7 +2,7 @@
 // Pakai: sim <main.dol> <detik> <fst.bin> <folder files> [skrip tombol]. Config dan save di SIM_DIR.
 //
 // Skrip, satu perintah per baris:
-//   wait MS | press TOMBOL MS | potret NAMA.ppm | poke ALAMAT KATA | quit
+//   wait MS | press TOMBOL MS | potret NAMA.ppm | poke ALAMAT KATA | ruang NOMOR MS | quit
 #include "alamat.h"
 #include "config.h"
 #include "gx_frame.h"
@@ -232,7 +232,13 @@ static void *skrip_thread(void *path) {
         else if (float x, y; sscanf(b, " kanan %f %f", &x, &y) == 2) { g_kanan[0] = x; g_kanan[1] = y; }
         else if (float x, y; sscanf(b, " arah %f %f", &x, &y) == 2) { g_stik[0] = x; g_stik[1] = y; }
         else if (sscanf(b, " poke %lx %lx", &a, &c) == 2) poke(uint32_t(a), uint32_t(c));
-        else if (sscanf(b, " potret %99s", w) == 1) {
+        else if (sscanf(b, " ruang %lx %ld", &a, &c) == 2) {   // selama C milidetik: tujuan ruangan 120 (prolog) diganti A
+            for (long i = 0; i < c; i += 2) {
+                const uint32_t g = word(0x8043D580u);   // keadaan game; +20396 = nomor ruangan tujuan
+                if (g && word(g + 20396) >> 16 == 0x120) { poke(g + 20396, uint32_t(a) << 16 | (word(g + 20396) & 0xFFFF)); host_log("[skrip] ruangan 120 -> %lx", a); }
+                ms(2);
+            }
+        } else if (sscanf(b, " potret %99s", w) == 1) {
             pthread_mutex_lock(&g_potretLock); g_potret = w; pthread_mutex_unlock(&g_potretLock);
             for (int i = 0; i < 600; i++) {
                 ms(50);

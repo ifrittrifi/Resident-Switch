@@ -29,6 +29,9 @@ extern "C" void __wrap_func_80187468(CpuContext *c) { while (dvd_deliver(c)) {} 
 static void status_drive(CpuContext *c) { while (dvd_deliver(c)) {} sela(c); c->gpr[3] = 0; }
 SKIP(80187530, "DVDGetDriveStatus", status_drive(c))
 SKIP(80187980, "DVDCancel", ([](CpuContext *x) { while (dvd_deliver(x)) {} x->gpr[3] = 0; }(c)))
+// loop tunggu berkas yang lain (80093CAC) hanya memeriksa status berkasnya sendiri lewat fungsi ini, juga tanpa tidur
+ASLI(800962C4)
+extern "C" void __wrap_func_800962C4(CpuContext *c) { while (dvd_deliver(c)) {} sela(c); __real_func_800962C4(c); }
 // grafis
 TRACE(801A00CC, "GXInit")
 ASLI(801A36FC)

@@ -19,6 +19,8 @@ static void modul_link(CpuContext *c) {
     auto wr = [](uint32_t a, uint32_t v) { MemoryInline::Write32Slow(a, v); };
     const uint32_t id = rd(h);
     const ModulTetap *m = modul_cari(id);
+    // berkas .drs dan .das juga membawa salinan modul: harus versi yang sama dengan yang diterjemahkan
+    if (m && (rd(h + 36) ^ rd(h + 32)) != m->tanda) host_log("[modul] PERHATIAN: isi %s di 0x%08X berbeda dari berkas .rel", m->nama, h);
     if (!m) { host_log("[modul] id %u di 0x%08X tidak dikenal, lr=0x%08X", id, h, c->lr); c->gpr[3] = 0; return; }
     if (const auto it = g_modulAktif.find(id); it != g_modulAktif.end() && it->second != h)
         host_log("[modul] PERHATIAN: %s ditautkan lagi di 0x%08X, padahal masih dipakai dari 0x%08X", m->nama, h, it->second);

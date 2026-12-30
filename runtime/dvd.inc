@@ -34,8 +34,10 @@ extern "C" int guest_load_fst(const char *fstPath, const char *gameDir) {
         if (a >> 24) dirs.push_back({path, c});
         else g_disc.push_back({b, c, path});
     }
-    // FST ditaruh di ujung atas MEM1, seperti yang dilakukan apploader
-    const uint32_t size = (static_cast<uint32_t>(d.size()) + 31) & ~31u, at = 0x817FE000u - size;
+    // FST ditaruh di ujung atas MEM1, seperti yang dilakukan apploader. Game ini memakai memori sampai 0x817F2000
+    // tanpa bertanya (80115BCC), jadi awal FST tidak boleh lebih rendah dari itu.
+    const uint32_t size = (static_cast<uint32_t>(d.size()) + 31) & ~31u, at = 0x81800000u - size;
+    if (at < 0x817F2000u) host_log("[dvd] PERHATIAN: FST terlalu besar, akan tertimpa game");
     for (uint32_t i = 0; i < d.size(); i++) MemoryInline::Write8Slow(at + i, d[i]);
     MemoryInline::Write32Slow(0x80000034, at);      // arena hi
     MemoryInline::Write32Slow(0x80000038, at);      // lokasi FST

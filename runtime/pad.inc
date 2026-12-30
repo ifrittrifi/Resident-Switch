@@ -6,6 +6,9 @@ static uint32_t float_bits(float f) { uint32_t u; __builtin_memcpy(&u, &f, 4); r
 static void wpad_probe(CpuContext *c) {
     const bool first = c->gpr[3] == 0;
     if (c->gpr[4]) MemoryInline::Write32Slow(c->gpr[4], first ? 2 : 253);   // 2 = Classic, 253 = tidak ada
+    // jenis ekstensi milik game (8033E4B8 + 220), di Wii diisi callback ekstensi (801295B0). Bila bukan 1 (Nunchuk) atau
+    // 2 (Classic), layar "Connect the Nunchuk" (8016B070) menahan game selamanya.
+    if (first) MemoryInline::Write32Slow(kJenisEkstensi, 2);
     c->gpr[3] = first ? 0 : (uint32_t)-1;                                   // -1 = WPAD_ERR_NO_CONTROLLER
 }
 
