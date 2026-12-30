@@ -33,6 +33,11 @@ runtime)
     # semuanya jalur panas: akses memori, pencampur suara, matematika paired-single
     echo "clang $(basename "$f")"; $CLANG -O3 -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done
+  # setiap hook yang akan di --wrap harus sungguh terdefinisi untuk Switch; diperiksa sekarang, bukan sesudah kompilasi panjang
+  "$NM" --defined-only "$O/guest.o" | grep -oE '__wrap_func_[0-9A-F]{8}$' | sort -u > "$O/ada.txt"
+  grep -oE '^(TRACE|SKIP|MAT)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$MINE/runtime/hooks.inc" | grep -oE '[0-9A-F]{8}$' | sort -u | sed 's/^/__wrap_func_/' > "$O/perlu.txt"
+  KURANG=$(grep -vxFf "$O/ada.txt" "$O/perlu.txt" || true)
+  [ -z "$KURANG" ] || { echo "hook tanpa isi untuk Switch:" $KURANG; exit 1; }
   for f in "$MINE/runtime/main.cpp" "$MINE/runtime/gx.cpp" "$MINE/runtime/gpu.cpp" "$MINE/runtime/shader_gx.cpp" "$MINE/runtime/config.cpp" "$MINE/runtime/fiber.cpp" "$MB/src/mesabo2.cpp"; do
     echo "g++ $(basename "$f")"; $GXX $ARCH $HOSTINC -std=gnu++17 -O3 -DVK_NO_PROTOTYPES -DBAS_VERSI="$VERSI" -c "$f" -o "$O/$(basename "$f" .cpp).o"
   done

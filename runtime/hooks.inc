@@ -190,11 +190,16 @@ ASLI(8013564C)
 extern "C" void __wrap_func_8013564C(CpuContext *c) {   // PlClothMoveLeon
     if (kar_milik(c->gpr[3])) { kar_evt_tangan(c->gpr[3], kar_jari_ada(karakter())); kar_kain_jalan(c, false, c->gpr[4], c->gpr[5], c->gpr[6]); } else __real_func_8013564C(c);
 }
-#ifndef __SWITCH__
-// simulasi tidak punya berkas suara percakapan: penantian aliran suara yang tak berujung dianggap siap
+// Simulasi tidak punya berkas suara percakapan: penantian aliran suara yang tak berujung dianggap siap. Di Switch fungsi aslinya dipakai apa adanya.
+// Pembungkusnya harus selalu ada: daftar --wrap dibaca dari teks berkas ini tanpa melihat #ifndef.
 ASLI(800F9844)
-extern "C" void __wrap_func_800F9844(CpuContext *c) { static int n; __real_func_800F9844(c); if (!c->gpr[3]) n = 0; else if (++n > 40) { c->gpr[3] = 0; if (n % 2000 == 41) host_log("[sim] aliran suara tidak siap, dilewati"); } }
+extern "C" void __wrap_func_800F9844(CpuContext *c) {
+    __real_func_800F9844(c);
+#ifndef __SWITCH__
+    static int n;
+    if (!c->gpr[3]) n = 0; else if (++n > 40) { c->gpr[3] = 0; if (n % 2000 == 41) host_log("[sim] aliran suara tidak siap, dilewati"); }
 #endif
+}
 ASLI(80067150)
 extern "C" void __wrap_func_80067150(CpuContext *c) {
 #ifndef __SWITCH__
