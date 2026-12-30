@@ -4,7 +4,7 @@
 import os, re, sys
 from collections import Counter
 hook = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "runtime", "hooks.inc")
-kait = set(re.findall(r"(?:^(?:TRACE|SKIP)\(|__wrap_func_)([0-9A-F]{8})", open(hook).read(), re.M))
+kait = set(re.findall(r"(?:^(?:TRACE|SKIP|MAT)\(|__wrap_func_)([0-9A-F]{8})", open(hook).read(), re.M))
 salah, ada = Counter(), set()
 for nama in os.listdir(sys.argv[1]):
     if not nama.endswith(".cpp"): continue

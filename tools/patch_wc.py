@@ -272,7 +272,7 @@ sub(lps, r"(string Reg\(int idx\) => RegisterOperandName\(ops, idx\);\n)",
 # Tanpa ini penerjemah menyalin isi fungsi pendek ke pemanggilnya: GXReadDrawSync membaca register GPU yang tidak ada
 # (game menunggu token selamanya, layar hitam) dan OSRestoreInterrupts tidak pernah menyela thread yang berputar.
 src = Path(sys.argv[1]) / "translator/src"
-kait = sorted(set(re.findall(r"(?:^(?:TRACE|SKIP)\(|__wrap_func_)([0-9A-F]{8})",
+kait = sorted(set(re.findall(r"(?:^(?:TRACE|SKIP|MAT)\(|__wrap_func_)([0-9A-F]{8})",
                              (Path(__file__).resolve().parent.parent / "runtime/hooks.inc").read_text(), re.M)))
 if len(kait) < 40:
     sys.exit(f"patch_wc: hanya {len(kait)} hook terbaca dari hooks.inc")

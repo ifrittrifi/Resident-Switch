@@ -98,3 +98,9 @@ ASLI(8007D838)
 extern "C" void __wrap_func_8007D838(CpuContext *c) { if (cheat_qte_jawab(c->gpr[4])) c->gpr[3] = 1; else __real_func_8007D838(c); }   // cActionButton::checkButton
 ASLI(8012A46C)
 extern "C" void __wrap_func_8012A46C(CpuContext *c) { __real_func_8012A46C(c); cheat_qte_tekan(); }   // PadRead
+// matematika terpanas (matematika.inc)
+MAT(80181C5C, "PSMTXConcat", mat_kali, c->gpr[5], 48)
+MAT(80182824, "PSVECNormalize", mat_satuan, c->gpr[4], 12)
+MAT(80167D54, "kulit titik", mat_kulit<2>, c->gpr[3], c->gpr[5] * 6)
+MAT(80167DC8, "kulit normal", mat_kulit<1>, c->gpr[3], c->gpr[5] * 3)
+MAT(801B612C, "akar", mat_akar, 0, 0)

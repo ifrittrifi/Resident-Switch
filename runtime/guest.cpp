@@ -157,6 +157,7 @@ void sim_tumpukan(const char *);
 #include "pad.inc"
 #include "vi.inc"
 #include "modul.inc"
+#include "matematika.inc"
 #include "hooks.inc"
 
 extern "C" void guest_run(void) {

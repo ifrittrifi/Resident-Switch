@@ -31,6 +31,6 @@ F="-march=x86-64-v3 -std=gnu++17 -fno-fast-math -ffp-contract=off -fno-strict-al
   done
 } > "$K/Makefile"
 make -s -j"$(nproc)" -f "$K/Makefile" all
-W=$(grep -oE '^(TRACE|SKIP)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$D/runtime/hooks.inc" | grep -oE '[0-9A-F]{8}$' | sort -u | sed 's/^/-Wl,--wrap=func_/' | xargs)
+W=$(grep -oE '^(TRACE|SKIP|MAT)\([0-9A-F]+|__wrap_func_[0-9A-F]{8}' "$D/runtime/hooks.inc" | grep -oE '[0-9A-F]{8}$' | sort -u | sed 's/^/-Wl,--wrap=func_/' | xargs)
 clang++ -fuse-ld=lld -rdynamic -pthread $W "$K"/obj/*.o -lm -ldl -o "$K/sim"
 ls -lh "$K/sim"

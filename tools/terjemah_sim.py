@@ -150,8 +150,8 @@ def main(p_dol, p_peta, p_hook, keluar):
         a_, b_, c_ = f"F0({A})", f"F0({B})", f"F0({Cc})"
         if op == 59:
             k = x >> 1 & 31
-            e = {18: f"{a_}/{b_}", 20: f"{a_}-{b_}", 21: f"{a_}+{b_}", 24: f"1.0/{b_}", 25: f"{a_}*{c_}", 28: f"std::fma({a_},{c_},-{b_})",
-                 29: f"std::fma({a_},{c_},{b_})", 30: f"-std::fma({a_},{c_},-{b_})", 31: f"-std::fma({a_},{c_},{b_})"}.get(k)
+            e = {18: f"{a_}/{b_}", 20: f"{a_}-{b_}", 21: f"{a_}+{b_}", 24: f"1.0/{b_}", 25: f"{a_}*{c_}", 28: f"fmas({a_},{c_},-{b_})",
+                 29: f"fmas({a_},{c_},{b_})", 30: f"-fmas({a_},{c_},-{b_})", 31: f"-fmas({a_},{c_},{b_})"}.get(k)
             return e and f"isi(c,{D},{e});"
         if op == 63:
             k, k5 = x >> 1 & 0x3FF, x >> 1 & 31
@@ -188,7 +188,7 @@ def main(p_dol, p_peta, p_hook, keluar):
             if k == 592: return P(a1, b_)
             if k == 624: return P(a1, b1)
             T = lambda f: f"pas(c,{D},{f(a_, b_, c_)},{f(a1, b1, c1)});"
-            fma = lambda a, c, b: f"std::fma({a},{c},{b})"
+            fma = lambda a, c, b: f"fmas({a},{c},{b})"
             t = {10: lambda: f"pas(c,{D},{a_}+{b1},{c1});", 11: lambda: f"pas(c,{D},{c_},{a_}+{b1});",
                  12: lambda: f"pas(c,{D},{a_}*{c_},{a1}*{c_});", 13: lambda: f"pas(c,{D},{a_}*{c1},{a1}*{c1});",
                  14: lambda: f"pas(c,{D},{fma(a_, c_, b_)},{fma(a1, c_, b1)});", 15: lambda: f"pas(c,{D},{fma(a_, c1, b_)},{fma(a1, c1, b1)});",
@@ -244,7 +244,7 @@ def main(p_dol, p_peta, p_hook, keluar):
         if a == PENJADWAL: t = re.sub(r"\bL(8|16|32)\(", r"MemoryInline::Read\1Slow(", t)
         return t, rujuk
 
-    hook = {int(m, 16) for m in re.findall(r"(?:^(?:TRACE|SKIP)\(|__wrap_func_)([0-9A-F]{8})", open(p_hook).read(), re.M)}
+    hook = {int(m, 16) for m in re.findall(r"(?:^(?:TRACE|SKIP|MAT)\(|__wrap_func_)([0-9A-F]{8})", open(p_hook).read(), re.M)}
     if hook - mulai: sys.exit("hook bukan awal fungsi: " + ", ".join(f"{a:08X}" for a in sorted(hook - mulai)))
     os.makedirs(keluar, exist_ok=True)
     for f in os.listdir(keluar):

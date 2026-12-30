@@ -219,7 +219,8 @@ static uint32_t tombol(const char *s) {
     return 0;
 }
 static void ms(long n) { usleep(useconds_t(n) * 1000); }
-static void ketuk(const char *w, long lama, long jeda) { g_tombol = tombol(w); ms(lama); g_tombol = 0; ms(jeda); }
+static uint32_t g_dasar;   // tombol yang ditahan perintah "tahan" selama perintah lain berjalan
+static void ketuk(const char *w, long lama, long jeda) { g_tombol = g_dasar | tombol(w); ms(lama); g_tombol = g_dasar; ms(jeda); }
 static void *skrip_thread(void *path) {
     FILE *f = fopen(static_cast<const char *>(path), "r");
     char b[256], w[100];
@@ -228,7 +229,7 @@ static void *skrip_thread(void *path) {
         if (sscanf(b, " press %99s %ld", w, &a) == 2) ketuk(w, a, 60);
         else if (sscanf(b, " wait %ld", &a) == 1) ms(a);
         else if (float x, y; sscanf(b, " stik %f %f %ld", &x, &y, &a) == 3) { g_stik[0] = x; g_stik[1] = y; ms(a); g_stik[0] = g_stik[1] = 0; }
-        else if (sscanf(b, " tahan %99s", w) == 1) g_tombol = tombol(w);   // sampai press/tahan berikutnya
+        else if (sscanf(b, " tahan %99s", w) == 1) g_tombol = g_dasar = tombol(w);   // sampai "tahan" berikutnya; "tahan LEPAS" melepas
         else if (float x, y; sscanf(b, " kanan %f %f", &x, &y) == 2) { g_kanan[0] = x; g_kanan[1] = y; }
         else if (float x, y; sscanf(b, " arah %f %f", &x, &y) == 2) { g_stik[0] = x; g_stik[1] = y; }
         else if (sscanf(b, " poke %lx %lx", &a, &c) == 2) poke(uint32_t(a), uint32_t(c));

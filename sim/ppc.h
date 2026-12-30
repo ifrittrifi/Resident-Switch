@@ -30,6 +30,11 @@ AL u64 db(double d) { u64 x; memcpy(&x, &d, 8); return x; }
 AL double sf(u32 x) { float f; memcpy(&f, &x, 4); return f; }
 AL u32 fs(double d) { float f = (float)d; u32 x; memcpy(&x, &f, 4); return x; }
 AL double R(double d) { return (double)(float)d; }
+// fma presisi tunggal: perangkat membulatkan SEKALI. fma double lalu (float) membulatkan dua kali dan kadang meleset 1 bit.
+AL double fmas(double a, double c, double b) {
+    const float x = (float)a, y = (float)c, z = (float)b;
+    return x == a && y == c && z == b ? (double)__builtin_fmaf(x, y, z) : std::fma(a, c, b);
+}
 AL void isi(C *c, int n, double v) { v = R(v); F0(n) = v; F1(n) = v; }
 AL void pas(C *c, int n, double a, double b) { F0(n) = R(a); F1(n) = R(b); }
 
