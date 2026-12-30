@@ -5,6 +5,7 @@
 // Berkas karakter dibaca ke 3 MB teratas arena MEM2 (memory.cpp menurunkan batas arenanya). Tidak bisa lebih tinggi: game
 // menganggap penunjuk mulai 0x933E0000 tidak sah. Disertakan dari hooks.inc.
 constexpr uint32_t kKarakter = kArenaKarakter, kKarakterMaks = 0x933E0000u - kArenaKarakter;
+constexpr uint32_t kPPL = 0x8043DEA0u;                 // pPL
 struct Bagian { uint8_t bin, tpl; char peran; };        // B tubuh, K kepala, W wajah (bisa berubah raut), R rambut, + tambahan
 enum : uint8_t { KAIN_DIAM, KAIN_ADA, KAIN_ADA2, KAIN_LUIS, KAIN_ASHLEY };
 struct Karakter {
@@ -15,24 +16,25 @@ struct Karakter {
                                                         // khusus tiap senjata, dengan gambar kulit karakter itu sendiri
     uint8_t kain, kostum;                               // perhitungan kain di main.dol; kostum hanya dipakai kain Ashley
     uint8_t jari;                                       // tangan menyatu dengan tulang jari: nomor tulang jempol kanan (15 tulang per tangan)
+    uint8_t tipe;                                       // pl_type karakter ini di Mercenaries, untuk jurusnya: 2 Ada, 3 HUNK, 4 Krauser, 5 Wesker; 0 = Leon
     uint8_t leher, putus, putusTpl;                     // potongan leher dan kepala untuk adegan terpenggal; 0 = kepalanya tetap terpasang
 };
 #define KIRI_ASHLEY {0x14, 0x15, 0x15, 0x15, 0x15, 0x15}
 #define KIRI_ADA {0x12, 0x13, 0x14, 0x14, 0x15, 0x13}
 static const Karakter kKarakterDaftar[] = {
-    {"ada", "/Em/pl02.das", {{4, 5, 'B'}, {6, 7, 'W'}, {9, 10, 'R'}, {11, 5, '+'}}, 0, 0, 0, 0, {}, KAIN_ADA, 0, 34},
-    {"ada2", "/Em/pl16.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 0x10, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0, 0x0B, 0x0C, 0x0D},
-    {"ada3", "/Em/pl0b.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 5, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0, 0x0B, 0x0C, 0x0D},
-    {"ada4", "/Em/pl0c.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 5, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0, 0x0B, 0x0C, 0x0D},
+    {"ada", "/Em/pl02.das", {{4, 5, 'B'}, {6, 7, 'W'}, {9, 10, 'R'}, {11, 5, '+'}}, 0, 0, 0, 0, {}, KAIN_ADA, 0, 34, 2},
+    {"ada2", "/Em/pl16.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 0x10, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0, 2, 0x0B, 0x0C, 0x0D},
+    {"ada3", "/Em/pl0b.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 5, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0, 2, 0x0B, 0x0C, 0x0D},
+    {"ada4", "/Em/pl0c.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 5, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0, 2, 0x0B, 0x0C, 0x0D},
     {"ashley", "/Em/pl01.das", {{4, 5, 'B'}, {7, 9, 'W'}, {6, 11, 'K'}, {8, 5, 'R'}, {10, 5, '+'}}, 5, 0x11, 0x12, 5, KIRI_ASHLEY, KAIN_ASHLEY, 0, 0},
     {"ashley2", "/Em/pl05.das", {{4, 5, 'B'}, {7, 9, 'W'}, {6, 11, 'K'}, {8, 5, 'R'}, {10, 5, '+'}}, 5, 0x11, 0x12, 5, KIRI_ASHLEY, KAIN_ASHLEY, 1, 0},
     {"ashley3", "/Em/pl17.das", {{4, 5, 'B'}, {8, 11, '+'}}, 5, 0x11, 0x12, 5, KIRI_ASHLEY, KAIN_DIAM, 0, 0},
     {"luis", "/Em/pl14.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 5, 'R'}}, 5, 0x0A, 0x0A, 5, {0x0B, 0x0B, 0x0B, 0x0B, 0x0B, 0x0B}, KAIN_LUIS, 0, 0},
-    {"hunk", "/Em/pl06.das", {{4, 5, 'B'}, {6, 7, 'K'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0x0B, 0x0C, 7},
-    {"wesker", "/Em/pl0d.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0x0B, 0x0C, 7},
-    {"krauser", "/Em/pl0a.das", {{4, 5, 'B'}, {6, 7, 'W'}, {8, 9, '+'}, {0x0E, 0x0F, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0x0B, 0x0C, 7},
-    {"leon2", "/Em/pl08.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0x0B, 0x0C, 7},
-    {"leon3", "/Em/pl09.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0x0B, 0x0C, 7},
+    {"hunk", "/Em/pl06.das", {{4, 5, 'B'}, {6, 7, 'K'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 3, 0x0B, 0x0C, 7},
+    {"wesker", "/Em/pl0d.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 5, 0x0B, 0x0C, 7},
+    {"krauser", "/Em/pl0a.das", {{4, 5, 'B'}, {6, 7, 'W'}, {8, 9, '+'}, {0x0E, 0x0F, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 4, 0x0B, 0x0C, 7},
+    {"leon2", "/Em/pl08.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0, 0x0B, 0x0C, 7},
+    {"leon3", "/Em/pl09.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0, 0x0B, 0x0C, 7},
     {"police", "/Em/pl07.das", {{4, 6, 'B'}, {5, 6, 'W'}}, 0, 0, 0, 0, {}, KAIN_DIAM, 0, 34},
     {"police2", "/Em/pl07.das", {{7, 9, 'B'}, {8, 9, 'W'}}, 0, 0, 0, 0, {}, KAIN_DIAM, 0, 34},
 #ifndef __SWITCH__
@@ -50,6 +52,7 @@ constexpr uint32_t kModInfoMgr = 0x8033B8F4u;
 static uint32_t kar_isi(uint32_t n) { const uint32_t o = t32(kKarakter + n * 4); return o ? kKarakter + o : 0; }
 // ruang sisa sesudah berkas karakter: 256 byte untuk daftar gambar, lalu salinan pisau
 static uint32_t g_karSisa;
+static void kar_jurus_muat(const Karakter *k);
 static const Karakter *kar_muat(const char *nama) {
     const Karakter *k = nullptr;
     for (const Karakter &x : kKarakterDaftar) if (!strcasecmp(nama, x.nama)) k = &x;
@@ -61,6 +64,7 @@ static const Karakter *kar_muat(const char *nama) {
     if (!p || std::fseek(f, 0x400, SEEK_SET) || std::fread(p, 1, n, f) != n) { host_log("[karakter] %s gagal dibaca (%u byte)", k->berkas, n); k = nullptr; }
     else { g_karSisa = (kKarakter + n + 31) & ~31u; if (g_karSisa + 0x2000 > 0x933E0000u) g_karSisa = 0; host_log("[karakter] %s: %u byte dari %s", k->nama, n, k->berkas); }
     if (f) std::fclose(f);
+    kar_jurus_muat(k);
     return k;
 }
 // karakter pilihan, berkasnya sudah termuat; nullptr = Leon
@@ -222,6 +226,97 @@ static bool kar_kain_jalan(CpuContext *c, bool pasang, uint32_t A, uint32_t B, u
 }
 static bool kar_kain(CpuContext *c, bool pasang) { constexpr uint32_t A = 0x8034D068u; return kar_kain_jalan(c, pasang, A, A + 96, A + 192); }
 
+// ---- jurus jarak dekat ----
+// Kode jurus Ada, HUNK, Krauser, dan Wesker ada di setiap modul Ganado, dipilih dari pl_type; gerakannya di berkas musuh versi
+// mereka (em46, em56, em66) dan di butir 0x25 berkas karakter. pl_type tetap 0; yang dibelokkan hanya pilihan fungsinya,
+// pl_type selama jurus berjalan, dan sumber gerakannya. Tanpa berkasnya, jurus itu tetap milik Leon.
+extern "C" void func_80099280(CpuContext *);            // cDmgInfo::set(jenis, waktu)
+constexpr uint32_t kFungsiPemain = 0x802CC384u;         // Pl_func_tbl; [4] = rutin yang dipasang SetPlDamage
+constexpr uint8_t kGerak[] = {0x9D, 0x9E, 0xB4, 0xB5, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xBB};     // butir 0x200 + n di berkas musuh
+static uint32_t g_gerak[sizeof kGerak], g_gerak25, g_gerakUjung;
+static void kar_jurus_muat(const Karakter *k) {
+    std::memset(g_gerak, 0, sizeof g_gerak); g_gerak25 = 0;
+    uint32_t a = g_gerakUjung = (g_karSisa ? g_karSisa : 0x933E0000u - 0x4000) + 0x4000;
+    if (!k || !k->tipe || !g_karSisa) return;
+    int n = 0;
+    auto baca = [&](const char *berkas, uint32_t butir) -> uint32_t {
+        FILE *f = std::fopen((g_gameDir + berkas).c_str(), "rb");
+        if (!f) return 0;
+        uint8_t t[0x2C0 * 4]; uint32_t h = 0;
+        if (!std::fseek(f, 0x400, SEEK_SET) && std::fread(t, 1, sizeof t, f) == sizeof t) {
+            const uint32_t o = mbe(t + butir * 4); uint32_t u = o + 0x8000;     // sampai butir berikutnya, paling banyak 32 KB
+            for (uint32_t i = 4; i < sizeof t / 4; i++) if (const uint32_t v = mbe(t + i * 4); v > o && v < u) u = v;
+            if (o >= 0x40 && a + (u - o) <= 0x933E0000u && !std::fseek(f, long(0x400 + o), SEEK_SET) && std::fread(mtulis(a, u - o), 1, u - o, f) == u - o && t16(a)) { h = a; a = (a + (u - o) + 31) & ~31u; n++; }
+        }
+        std::fclose(f);
+        return h;
+    };
+    const char *musuh = k->tipe == 2 ? "/Em/em46.drs" : k->tipe == 4 ? "/Em/em66.drs" : "/Em/em56.drs";
+    for (size_t i = 0; i < sizeof kGerak; i++) g_gerak[i] = baca(musuh, 0x200u + kGerak[i]);
+    g_gerak25 = !strcmp(k->berkas, "/Em/pl02.das") ? baca("/Em/pl16.das", 0x25) : kar_isi(0x25);
+    g_gerakUjung = a;
+    host_log("[karakter] jurus %s: %d gerakan dari %s", k->nama, n, musuh);
+}
+static uint32_t kar_gerak(uint32_t butir) { for (size_t i = 0; i < sizeof kGerak; i++) if (0x200u + kGerak[i] == butir) return g_gerak[i]; return 0; }
+static bool g_tipeTimpa;                                // pl_type sedang ditimpa selama cPlayer::move
+static uint8_t kar_tipe() { const Karakter *k = karakter(); return k && (g_tipeTimpa || !MemoryInline::Read8Slow(t32(kPG) + 20424)) ? k->tipe : 0; }
+// jurus berdiri karakter ini punya semua gerakannya?
+static bool kar_berdiri(uint8_t t) { return t == 2 ? kar_gerak(0x29D) : t == 3 ? kar_gerak(0x2B9) && kar_gerak(0x2BA) : t == 4 ? kar_gerak(0x29D) && kar_gerak(0x29E) : t == 5 ? kar_gerak(0x2B4) : 0; }
+static bool kar_jurus_jalan(uint32_t pl) {              // pemain sedang menjalankan salah satu jurus?
+    if (MemoryInline::Read8Slow(pl + 0xFC) != 4) return false;
+    const uint32_t f = t32(kFungsiPemain + 16);
+    for (const JurusTetap &j : kJurus) if (f == j.tendang || f == j.dua || f == j.lutut || f == j.leher || f == j.tapak) return f != 0;
+    return false;
+}
+static bool kar_jurus_pasang(CpuContext *c) {           // SetPlDamage(musuh, rutin); true = sudah ditangani
+    const uint8_t t = kar_tipe();
+    if (!t) return false;
+    const uint32_t em = c->gpr[3], f = c->gpr[4], dari = c->lr;
+    for (const JurusTetap &j : kJurus) {
+        if (!j.tendang) continue;
+        const bool berdiri = f == j.tendang && dari > j.aksiBerdiri && dari < j.aksiBerdiri + 256, rebah = f == j.tendang && dari > j.aksiRebah && dari < j.aksiRebah + 176;
+        if (berdiri && kar_berdiri(t)) {
+            if (t == 3) { MemoryInline::Write32Slow(em + 0xFC, 0x02150000); panggil(c, func_80099280, em + 808, 0, 30); return true; }   // patah leher: dijalankan musuhnya
+            if (t == 4) c->gpr[4] = j.dua;
+            if (t == 5) c->gpr[4] = j.tapak;
+        } else if (rebah && t == 4 && kar_berdiri(4)) c->gpr[4] = j.dua;
+        else if (t == 4 && dari > j.aksiBanting && dari < j.aksiBanting + 312 && kar_gerak(0x2B4) && kar_gerak(0x2B7)) {
+            MemoryInline::Write32Slow(em + 0xFC, 0x02140000); c->gpr[4] = j.lutut;
+        }
+        if (c->gpr[4] != f || berdiri || rebah) { host_log("[karakter] jurus tipe %u %s", t, berdiri ? "berdiri" : rebah ? "rebah" : "dekat"); break; }
+    }
+    return false;
+}
+static void kar_jurus_tombol(CpuContext *c) {           // cActionButton::set(jenis, slot, rutin, musuh, ...): tulisan dan jurusnya
+    const uint8_t t = kar_tipe();
+    if (!t || (c->gpr[4] != 7 && c->gpr[4] != 44)) return;
+    for (const JurusTetap &j : kJurus) {
+        if (!j.tendang) continue;
+        if (c->gpr[6] == j.aksiBanting) {               // suplex hanya milik Leon
+            if (t == 4) { if (kar_gerak(0x2B4) && kar_gerak(0x2B7)) c->gpr[4] = 58; return; }
+            if (!kar_berdiri(t)) return;
+            c->gpr[6] = j.aksiBerdiri;
+        }
+        if (c->gpr[6] == j.aksiBerdiri) { if (kar_berdiri(t)) c->gpr[4] = t == 2 ? 56 : t == 3 ? 59 : t == 5 ? 60 : 7; return; }
+        if (c->gpr[6] == j.aksiRebah) { if (g_gerak25) c->gpr[4] = t == 2 ? 57 : t == 5 ? 61 : 7; return; }
+    }
+}
+static void kar_jurus_gerak(CpuContext *c) {            // MotionSetCore(model, kerja, gerakan, urutan, ...)
+    const uint8_t t = kar_tipe();
+    if (!t) return;
+    const uint32_t m = c->gpr[3], lb = t32(t32(kPG) + 80), arsip = t32(m + 892);
+    const bool pemain = m == t32(kPPL);
+    if (pemain ? !kar_jurus_jalan(m) : (t32(m + 0xFC) >> 16) < 0x0212 || (t32(m + 0xFC) >> 16) > 0x0215) return;
+    if (pemain && g_gerak25 && c->gpr[5] == lb + t32(lb + 0x25 * 4)) { c->gpr[5] = g_gerak25; return; }
+    if (!(arsip & 0x80000000u)) return;
+    for (size_t i = 0; i < sizeof kGerak; i++) {
+        if (!g_gerak[i]) continue;
+        const uint32_t a = arsip + t32(arsip + (0x200u + kGerak[i]) * 4);
+        if (c->gpr[5] == a) c->gpr[5] = g_gerak[i];
+        if (c->gpr[6] == a) c->gpr[6] = g_gerak[i];
+    }
+}
+
 // ---- adegan mati: kepala terpenggal (gergaji, sabit, gigitan) atau meleleh (Novistador) ----
 static void kar_kepala(CpuContext *c, uint32_t bin, uint32_t tpl) {
     const Karakter *k = karakter();
@@ -247,7 +342,6 @@ static bool kar_kepala_putus(CpuContext *c) {
 // Leon di cutscene adalah objek tersendiri: SetObj18 membuat tubuhnya dari berkas Leon, lalu SetPartsSub menempelkan wajah, rambut,
 // dan tangan khusus cutscene. Tubuhnya diganti di SetObj18; potongan Leon tetap dibuat karena naskah cutscene menggerakkannya, tetapi
 // tidak digambar. Gerakan cutscene hanya memakai tulang 0-63 (tubuh, mata, jari), yang nomornya sama di semua karakter kecuali HUNK.
-constexpr uint32_t kPPL = 0x8043DEA0u;                 // pPL
 constexpr uint32_t kInfoModel = 348;                    // cModel::pModelInfo; cModelInfo: +0 tanda (8 = digambar), +12 model, +20 berikutnya
 static uint32_t g_karKain[3];                           // ruang kerja kain dari SetObj18
 static bool kar_milik(uint32_t m) {                     // apakah model ini tubuh karakter pilihan?
@@ -354,7 +448,7 @@ static void kar_sim_evt(CpuContext *c) {
     const std::string nama = g_gameDir + "/Evd/" + g_simEvt + ".evd"; g_simEvt[0] = 0;
     FILE *f = std::fopen(nama.c_str(), "rb");
     if (!f) { host_log("[skrip] %s tidak ada", nama.c_str()); return; }
-    std::fseek(f, 0, SEEK_END); const uint32_t n = uint32_t(std::ftell(f)), a = (g_karSisa ? g_karSisa : kKarakter) + 0x2000;
+    std::fseek(f, 0, SEEK_END); const uint32_t n = uint32_t(std::ftell(f)), a = g_karSisa ? g_gerakUjung : kKarakter;
     if (a + n > 0x933E0000u) { host_log("[skrip] cutscene terlalu besar"); std::fclose(f); return; }
     std::fseek(f, 0, SEEK_SET); const size_t b = std::fread(mtulis(a, n), 1, n, f); std::fclose(f);
     host_log("[skrip] cutscene %zu byte: %u", b, panggil(c, func_800F7430, 0x8032F83Cu, a, 0));

@@ -90,6 +90,38 @@ def main(p_dol, p_rel, p_out, p_inc, pilih=None):
         if not -0x2000000 <= s - q < 0x2000000: sys.exit(f"batu loncatan ke {s:08X} terlalu jauh")
         struct.pack_into(">I", isi, q - AWAL, 0x48000000 | (s - q) & 0x3FFFFFC)
 
+    def jurus(m):
+        """Fungsi jurus jarak dekat di modul Ganado, dikenali dari nomor gerakan yang dibacanya (lwz nomor*4)."""
+        r = {}
+        for i, (o, z, kode) in enumerate(m.bag):
+            if not (kode and o and z): continue
+            lo, hi = m.rumah[i], m.rumah[i] + z
+            w = struct.unpack_from(">%dI" % (z // 4), isi, lo - AWAL)
+            awal = [k for k, x in enumerate(w) if x >> 16 == 0x9421] + [len(w)]
+            baca, alamat = {}, {}
+            for k, n in zip(awal, awal[1:]):
+                f, hi16 = lo + k * 4, {}
+                baca[f] = {x & 0xFFFF for x in w[k:n] if x >> 26 == 32}; alamat[f] = set()
+                for x in w[k:n]:
+                    if x >> 26 == 15 and not x >> 16 & 31: hi16[x >> 21 & 31] = (x & 0xFFFF) << 16
+                    elif x >> 26 == 14 and x >> 16 & 31 in hi16: alamat[f].add((hi16[x >> 16 & 31] + ((x & 0xFFFF) ^ 0x8000) - 0x8000) & 0xFFFFFFFF)
+            def cari(ya, tidak=()):
+                v = [f for f, b in baca.items() if all(n * 4 in b for n in ya) and not any(n * 4 in b for n in tidak)]
+                return v
+            tendang, dua, leher = cari([0x29D, 0x25]), cari([0x29D, 0x29E]), cari([0x2B9])
+            b4 = cari([0x2B4])
+            if not (len(tendang) == len(dua) == len(leher) == 1 and len(b4) == 2): continue
+            t, d = tendang[0], dua[0]
+            aksi = [f for f, v in alamat.items() if t in v and d in v and f not in (t, d)]
+            tapak = [x for x in b4 if any(x in alamat[f] for f in aksi)]
+            if len(aksi) != 2 or len(tapak) != 1: continue
+            lutut = next(x for x in b4 if x != tapak[0])
+            fs = [f for f, v in alamat.items() if lutut in v]
+            berdiri = next(f for f in aksi if tapak[0] in alamat[f]); rebah = next(f for f in aksi if f != berdiri)
+            if len(fs) != 1: continue
+            r = (t, d, lutut, leher[0], tapak[0], berdiri, rebah, fs[0])
+        return r
+
     def bagian(rentang, alamat, b):
         i = next((i for i in rentang if not u32(dol, 0x90 + i*4)), None)
         if i is None: sys.exit("tidak ada tempat bagian kosong di DOL")
@@ -107,6 +139,13 @@ def main(p_dol, p_rel, p_out, p_inc, pilih=None):
             e = [m.rumah[k] + o if k else 0 for k, o in zip(m.sek, m.off)]
             f.write("    {%d, %#x, %#x, %#x, %#x, %#x, %#x, %#x, %#x, \"%s\"},\n" % (m.id, m.data, m.dataz, m.bssa, m.bssz, *e, u32(m.b, 36) ^ m.bss, m.nama))
         f.write("};\n")
+        f.write("// jurus jarak dekat tiap modul Ganado (karakter.inc)\nstruct JurusTetap { uint32_t tendang, dua, lutut, leher, tapak, aksiBerdiri, aksiRebah, aksiBanting; };\nconstexpr JurusTetap kJurus[] = {\n")
+        n = 0
+        for m in sorted(mod, key=lambda m: m.id):
+            if v := jurus(m): n += 1; f.write("    {" + ", ".join(f"{x:#x}" for x in v) + "},    // %s\n" % m.nama)
+        if not n: f.write("    {},\n")
+        f.write("};\n")
+    print(f"{n} modul punya jurus jarak dekat")
     print(f"{len(mod)} modul, kode sampai {data:08X}, data sampai {bss:08X}, bss sampai {ujung:08X}, {len(batu)} batu loncatan")
     if kosong: print("rujukan ke modul yang tidak disertakan:", *(f"{a}->{b}" for a, b in sorted(kosong)))
 

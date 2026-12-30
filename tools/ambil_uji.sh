@@ -4,6 +4,7 @@
 #   bash ambil_uji.sh 3    paket 3: ruangan puzzle r105 r108 r117 r209 r20e r307 dan dua film pendek bersuara -> Download/RE4-uji3.zip
 #   bash ambil_uji.sh 4    paket 4: karakter yang belum ada (HUNK, Wesker, Krauser, Ada lain, kostum Leon dan Ashley) -> Download/RE4-uji4.zip
 #   bash ambil_uji.sh 5    paket 5: semua senjata -> Download/RE4-uji5.zip
+#   bash ambil_uji.sh 6    paket 6: jurus Ada, HUNK, Wesker, dan Krauser (berkas musuh versi mereka) -> Download/RE4-uji6.zip
 #   bash ambil_uji.sh semua    paket 3, 4, dan 5 sekaligus
 #   bash ambil_uji.sh 2    paket 2: prolog r120, r102, dan jalur batu menggelinding r10a -> Download/RE4-uji2.zip
 set -euo pipefail
@@ -21,6 +22,7 @@ case $PAKET in
 3) POLA='^\./(St1/r(105|108|117)|St2/r(209|20e)|St3/r307|movie/(r100s30|r104s20)\.sfd$)' ;;
 4) POLA='^\./Em/pl(06|07|08|09|0a|0b|0c|0d|1a|21)\.das$' ;;
 5) POLA='^\./Em/wep[0-9]+\.drs$' ;;
+6) POLA='^\./Em/em(46|56|66)\.drs$' ;;
 *) echo "GAGAL: paket $PAKET tidak dikenal"; exit 1 ;;
 esac
 D=$(mktemp); trap 'rm -f "$D"' EXIT

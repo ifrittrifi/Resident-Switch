@@ -88,9 +88,11 @@ ASLI(80035A64)
 extern "C" void __wrap_func_80035A64(CpuContext *c) { if (cheat_reload(c)) c->gpr[3] = 1; else __real_func_80035A64(c); }   // cItemMgr::reload
 ASLI(8003AD98)
 extern "C" void __wrap_func_8003AD98(CpuContext *c) { __real_func_8003AD98(c); cheat_ruangan(c); }   // MerchantRoomInit
+static void kar_jurus_tombol(CpuContext *c);            // karakter.inc
 ASLI(8007DF3C)
 extern "C" void __wrap_func_8007DF3C(CpuContext *c) {   // cActionButton::set
     const uint32_t daftar = c->gpr[3], jenis = c->gpr[4], fungsi = c->gpr[6], tanda = c->gpr[8];
+    kar_jurus_tombol(c);
     __real_func_8007DF3C(c);
     cheat_qte_pasang(daftar, jenis, fungsi, tanda);
 }
@@ -158,6 +160,19 @@ ASLI(80119884)
 extern "C" void __wrap_func_80119884(CpuContext *c) { if (kar_kepala_putus(c)) __real_func_80119884(c); }   // cModel::modelInit
 ASLI(80067120)
 extern "C" void __wrap_func_80067120(CpuContext *c) { if (!kar_kain(c, true)) __real_func_80067120(c); }   // kain Leon (jaket, rambut): pasang
+ASLI(80137230)
+extern "C" void __wrap_func_80137230(CpuContext *c) { if (!kar_jurus_pasang(c)) __real_func_80137230(c); }     // SetPlDamage
+ASLI(8011C310)
+extern "C" void __wrap_func_8011C310(CpuContext *c) { kar_jurus_gerak(c); __real_func_8011C310(c); }           // MotionSetCore
+ASLI(80072B00)
+extern "C" void __wrap_func_80072B00(CpuContext *c) {   // cPlayer::move: jurus membaca pl_type untuk waktu, jangkauan, dan efeknya
+    const uint8_t t = kar_tipe();
+    if (!t || !kar_jurus_jalan(c->gpr[3])) { __real_func_80072B00(c); return; }
+    const uint32_t a = t32(kPG) + 20424;
+    g_tipeTimpa = true; MemoryInline::Write8Slow(a, t);
+    __real_func_80072B00(c);
+    MemoryInline::Write8Slow(a, 0); g_tipeTimpa = false;
+}
 ASLI(8012869C)
 extern "C" void __wrap_func_8012869C(CpuContext *c) { const bool ganti = kar_evt_tubuh(c); __real_func_8012869C(c); if (ganti) kar_evt_pasang(c); }   // SetObj18
 ASLI(800F3D94)
