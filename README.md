@@ -67,7 +67,11 @@ kecuali wesker dan police2, r101s21 (wesker), cutscene mobil r100 (ada, krauser,
 | `hunk`, `wesker`, `krauser` | karakter Mercenaries | `leon2`, `leon3` | Leon tanpa jaket, dengan rompi |
 | `police`, `police2` | dua polisi di awal cerita (jarinya ditekuk) | `leon` | mati |
 
-Perbedaan tinggi dibagi ke paha dan betis, pisau digeser ke genggaman, dan kain memakai perhitungan yang sudah ada di `main.dol`.
+Pertarungan jarak dekat: cekikan depan, pegangan belakang (leon, ada3), dua tendangan, dan kepala terpenggal dilihat di desa r101.
+`ada`, `ashley*`, `luis`, dan `police*` tidak punya potongan leher, jadi kepalanya tetap terpasang di adegan itu. Kepala meleleh
+(Novistador) diuji dengan model pengganti. Perintah skrip: `musuh cekik|belakang|tendang|lutut|penggal|leleh`.
+
+Panjang rangka disamakan dengan Leon supaya pegangan musuh dan benda pas, pisau digeser ke genggaman, dan kain memakai perhitungan yang sudah ada di `main.dol`.
 Perintah skrip simulasi: `karakter NAMA` dan `senjata ID` (heksadesimal).
 
 `auto_puzzle` (`runtime/teka_teki.inc`): lambang pintu r105, simbol r108/r118, lampu gereja r117, panel lukisan r209, lukisan geser

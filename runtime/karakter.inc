@@ -15,23 +15,24 @@ struct Karakter {
                                                         // khusus tiap senjata, dengan gambar kulit karakter itu sendiri
     uint8_t kain, kostum;                               // perhitungan kain di main.dol; kostum hanya dipakai kain Ashley
     uint8_t jari;                                       // tangan menyatu dengan tulang jari: nomor tulang jempol kanan (15 tulang per tangan)
+    uint8_t leher, putus, putusTpl;                     // potongan leher dan kepala untuk adegan terpenggal; 0 = kepalanya tetap terpasang
 };
 #define KIRI_ASHLEY {0x14, 0x15, 0x15, 0x15, 0x15, 0x15}
 #define KIRI_ADA {0x12, 0x13, 0x14, 0x14, 0x15, 0x13}
 static const Karakter kKarakterDaftar[] = {
     {"ada", "/Em/pl02.das", {{4, 5, 'B'}, {6, 7, 'W'}, {9, 10, 'R'}, {11, 5, '+'}}, 0, 0, 0, 0, {}, KAIN_ADA, 0, 34},
-    {"ada2", "/Em/pl16.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 0x10, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0},
-    {"ada3", "/Em/pl0b.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 5, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0},
-    {"ada4", "/Em/pl0c.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 5, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0},
+    {"ada2", "/Em/pl16.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 0x10, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0, 0x0B, 0x0C, 0x0D},
+    {"ada3", "/Em/pl0b.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 5, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0, 0x0B, 0x0C, 0x0D},
+    {"ada4", "/Em/pl0c.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 10, 'R'}}, 5, 0x11, 0x18, 0x10, KIRI_ADA, KAIN_ADA2, 0, 0, 0x0B, 0x0C, 0x0D},
     {"ashley", "/Em/pl01.das", {{4, 5, 'B'}, {7, 9, 'W'}, {6, 11, 'K'}, {8, 5, 'R'}, {10, 5, '+'}}, 5, 0x11, 0x12, 5, KIRI_ASHLEY, KAIN_ASHLEY, 0, 0},
     {"ashley2", "/Em/pl05.das", {{4, 5, 'B'}, {7, 9, 'W'}, {6, 11, 'K'}, {8, 5, 'R'}, {10, 5, '+'}}, 5, 0x11, 0x12, 5, KIRI_ASHLEY, KAIN_ASHLEY, 1, 0},
     {"ashley3", "/Em/pl17.das", {{4, 5, 'B'}, {8, 11, '+'}}, 5, 0x11, 0x12, 5, KIRI_ASHLEY, KAIN_DIAM, 0, 0},
     {"luis", "/Em/pl14.das", {{4, 5, 'B'}, {6, 7, 'K'}, {8, 7, 'W'}, {9, 5, 'R'}}, 5, 0x0A, 0x0A, 5, {0x0B, 0x0B, 0x0B, 0x0B, 0x0B, 0x0B}, KAIN_LUIS, 0, 0},
-    {"hunk", "/Em/pl06.das", {{4, 5, 'B'}, {6, 7, 'K'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0},
-    {"wesker", "/Em/pl0d.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0},
-    {"krauser", "/Em/pl0a.das", {{4, 5, 'B'}, {6, 7, 'W'}, {8, 9, '+'}, {0x0E, 0x0F, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0},
-    {"leon2", "/Em/pl08.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0},
-    {"leon3", "/Em/pl09.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0},
+    {"hunk", "/Em/pl06.das", {{4, 5, 'B'}, {6, 7, 'K'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0x0B, 0x0C, 7},
+    {"wesker", "/Em/pl0d.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0x0B, 0x0C, 7},
+    {"krauser", "/Em/pl0a.das", {{4, 5, 'B'}, {6, 7, 'W'}, {8, 9, '+'}, {0x0E, 0x0F, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0x0B, 0x0C, 7},
+    {"leon2", "/Em/pl08.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0x0B, 0x0C, 7},
+    {"leon3", "/Em/pl09.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0x0B, 0x0C, 7},
     {"police", "/Em/pl07.das", {{4, 6, 'B'}, {5, 6, 'W'}}, 0, 0, 0, 0, {}, KAIN_DIAM, 0, 34},
     {"police2", "/Em/pl07.das", {{7, 9, 'B'}, {8, 9, 'W'}}, 0, 0, 0, 0, {}, KAIN_DIAM, 0, 34},
 #ifndef __SWITCH__
@@ -94,16 +95,16 @@ static uint32_t kar_tpl(uint32_t tpl, uint32_t perlu) {
     for (uint32_t i = 0; i < perlu * 2; i++) MemoryInline::Write32Slow(g_karSisa + 16 + i * 4, t32(daftar + (i / 2 < n ? i / 2 : n - 1) * 8 + (i & 1) * 4));
     return g_karSisa;
 }
-// Letak tulang tangan kanan pada pose dasar
-static void kar_dasar(uint32_t bin, float *v) {
+// Letak satu tulang (10 = tangan kanan) pada pose dasar
+static void kar_dasar(uint32_t bin, float *v, uint32_t awal = 10) {
     const uint32_t o = t32(bin), tulang = o & 0x80000000u ? o : bin + o;
     v[0] = v[1] = v[2] = 0;
-    for (uint32_t i = 10; i < 26; i = MemoryInline::Read8Slow(tulang + i * 16 + 1)) for (int k = 0; k < 3; k++) v[k] += tf(tulang + i * 16 + 4 + k * 4);
+    for (uint32_t i = awal; i < 26; i = MemoryInline::Read8Slow(tulang + i * 16 + 1)) for (int k = 0; k < 3; k++) v[k] += tf(tulang + i * 16 + 4 + k * 4);
 }
 // Pisau Leon dibuat untuk letak tangan Leon; pada tubuh yang lebih kecil titiknya digeser supaya tetap di genggaman.
-static uint32_t kar_pisau(uint32_t pisau, uint32_t tubuhLeon, uint32_t tubuhSendiri) {
-    float a[3], b[3]; kar_dasar(tubuhLeon, a); kar_dasar(tubuhSendiri, b);
-    const uint32_t n = t16(pisau + 0x38), baru = g_karSisa + 256;
+static uint32_t kar_pisau(uint32_t pisau, uint32_t tubuhLeon, uint32_t tubuhSendiri, uint32_t awal = 10, uint32_t tempat = 256) {
+    float a[3], b[3]; kar_dasar(tubuhLeon, a, awal); kar_dasar(tubuhSendiri, b, awal);
+    const uint32_t n = t16(pisau + 0x38), baru = g_karSisa + tempat;
     if ((std::fabs(a[0] - b[0]) < 1 && std::fabs(a[1] - b[1]) < 1) || !g_karSisa || baru + 0x80 + n * 8 > 0x933E0000u) return pisau;
     for (uint32_t i = 0; i < 0x80; i += 4) MemoryInline::Write32Slow(baru + i, t32(pisau + i));
     for (uint32_t o : {0x00u, 0x0Cu, 0x10u, 0x14u, 0x1Cu, 0x30u, 0x34u, 0x40u, 0x44u})
@@ -117,13 +118,12 @@ static uint32_t kar_pisau(uint32_t pisau, uint32_t tubuhLeon, uint32_t tubuhSend
     return baru;
 }
 static uint32_t kar_tulang(uint32_t pl, int n) { uint32_t p = t32(pl + 244); while (p && n--) p = t32(p + 244); return p; }   // cModel::getPartsPtr
-// Gerakan Leon mengangkat pinggul 1140 mm. Karakter yang lebih pendek melayang, jadi selisihnya dibagi ke paha dan betis.
-// Hanya letak tulangnya; pose dasar kulit (lt_inv_mat) tetap, sehingga modelnya memanjang halus sekitar 1-4%.
-static void kar_kaki(uint32_t pl, uint32_t bin) {
-    const uint32_t o = t32(bin), tulang = o & 0x80000000u ? o : bin + o;     // modelInit mengubah selisih menjadi alamat
-    const float beda = 1140.0f - tf(tulang + 8);
-    if (!(beda > 0.5f && beda < 120.0f)) return;
-    for (int n : {19, 20, 23, 24}) if (const uint32_t p = kar_tulang(pl, n)) tsf(p + 0x98, tf(p + 0x98) - beda * 0.5f);
+// Semua gerakan, pegangan musuh, tangga, dan benda cutscene dipatok ke ukuran badan Leon. Panjang rangka 0-25 disamakan dengannya,
+// sedangkan pose dasar kulit (lt_inv_mat) tetap milik karakter, sehingga modelnya memanjang halus (paling banyak 4,6 cm di kaki).
+static void kar_rangka(uint32_t pl) {
+    const uint32_t lb = t32(t32(kPG) + 80), lt = lb + t32(lb + 4 * 4), o = t32(lt), leon = o & 0x80000000u ? o : lt + o;
+    for (uint32_t i = 0, q = t32(pl + 244); i < 26 && q; i++, q = t32(q + 244))
+        for (uint32_t j = 0; j < 3; j++) tsf(q + 0x94 + j * 4, tf(leon + i * 16 + 4 + j * 4));
 }
 // Senjata menempel ke tulang 10 pada jarak yang pas untuk telapak Leon. Telapak Ada dan Ashley lebih kecil, sehingga gagangnya
 // jatuh di luar kepalan. Tulang 10 digeser ke arah pergelangan; kulit dan tulang jarinya dibalas supaya bentuk tangannya tetap.
@@ -163,7 +163,7 @@ static bool kar_model(CpuContext *c) {                  // pengganti cPlLeon::se
     if (pisau) panggil(c, func_80066610, tubuh, 0);
     panggil(c, func_8006386C, pl, 1);
     kar_tangan(c, true, 0); kar_tangan(c, false, 1);
-    kar_kaki(pl, kar_isi(k->bagian[0].bin)); kar_telapak(pl, kar_isi(k->bagian[0].bin));
+    kar_rangka(pl); kar_telapak(pl, kar_isi(k->bagian[0].bin));
     host_log("[karakter] model %s terpasang, %u tulang", k->nama, MemoryInline::Read8Slow(kar_isi(k->bagian[0].bin) + 0x19));
     return true;
 }
@@ -222,6 +222,27 @@ static bool kar_kain_jalan(CpuContext *c, bool pasang, uint32_t A, uint32_t B, u
 }
 static bool kar_kain(CpuContext *c, bool pasang) { constexpr uint32_t A = 0x8034D068u; return kar_kain_jalan(c, pasang, A, A + 96, A + 192); }
 
+// ---- adegan mati: kepala terpenggal (gergaji, sabit, gigitan) atau meleleh (Novistador) ----
+static void kar_kepala(CpuContext *c, uint32_t bin, uint32_t tpl) {
+    const Karakter *k = karakter();
+    const uint32_t pl = c->gpr[3], tubuh = t32(pl + 1976), lb = t32(t32(kPG) + 80);
+    if (!bin) { if (!k->leher) return; bin = kar_isi(k->leher); tpl = kar_isi(7); }
+    else bin = kar_pisau(bin, lb + t32(lb + 4 * 4), kar_isi(k->bagian[0].bin), 4, 0x800);
+    if (!tubuh || !(t32(tubuh + 16) | t32(tubuh + 36) | t32(tubuh + 40))) return;     // sudah lepas
+    for (uint32_t o : {16u, 36u, 40u}) if (const uint32_t i = t32(tubuh + o)) { panggil(c, func_8011A95C, pl, i); MemoryInline::Write32Slow(tubuh + o, 0); }
+    if (!kar_buat(c, pl, bin, tpl)) host_log("[karakter] potongan leher gagal");
+    c->gpr[3] = pl;
+}
+// kepala yang terlempar dibuat dari berkas Leon butir 0xC; false = jangan dibuat
+static bool kar_kepala_putus(CpuContext *c) {
+    const Karakter *k = karakter();
+    const uint32_t lb = k ? t32(t32(kPG) + 80) : 0;
+    if (!lb || c->gpr[4] != lb + t32(lb + 0x0C * 4)) return true;
+    if (!k->putus) { c->gpr[3] = 0; return false; }
+    c->gpr[4] = kar_isi(k->putus); c->gpr[5] = kar_isi(k->putusTpl);
+    return true;
+}
+
 // ---- cutscene langsung (bukan film) ----
 // Leon di cutscene adalah objek tersendiri: SetObj18 membuat tubuhnya dari berkas Leon, lalu SetPartsSub menempelkan wajah, rambut,
 // dan tangan khusus cutscene. Tubuhnya diganti di SetObj18; potongan Leon tetap dibuat karena naskah cutscene menggerakkannya, tetapi
@@ -267,10 +288,7 @@ static void kar_evt_pasang(CpuContext *c) {             // sesudah SetObj18: r3 
     const Karakter *k = karakter();
     const uint32_t obj = c->gpr[3];
     if (!obj) return;
-    // Benda yang dipegang dan lawan main dipatok ke letak badan Leon, jadi panjang rangka 0-25 disamakan dengannya
-    const uint32_t lb = t32(t32(kPG) + 80), lt = lb + t32(lb + 4 * 4), lo = t32(lt), leon = lo & 0x80000000u ? lo : lt + lo;
-    for (uint32_t i = 0, q = t32(obj + 244); i < 26 && q; i++, q = t32(q + 244))
-        for (uint32_t j = 0; j < 3; j++) tsf(q + 0x94 + j * 4, tf(leon + i * 16 + 4 + j * 4));
+    kar_rangka(obj);
     kar_telapak(obj, kar_isi(k->bagian[0].bin));
     for (int i = 1; i < 8 && k->bagian[i].bin; i++) kar_buat(c, obj, kar_isi(k->bagian[i].bin), kar_isi(k->bagian[i].tpl));
     // tulang di atas 63 milik jaket dan rambut Leon; pada karakter lain itu kain atau alat, jadi gerakannya diabaikan
@@ -341,7 +359,40 @@ static void kar_sim_evt(CpuContext *c) {
     std::fseek(f, 0, SEEK_SET); const size_t b = std::fread(mtulis(a, n), 1, n, f); std::fclose(f);
     host_log("[skrip] cutscene %zu byte: %u", b, panggil(c, func_800F7430, 0x8032F83Cu, a, 0));
 }
+// g_simMusuh: perintah skrip "musuh cekik|belakang|tendang|lutut|penggal|leleh": Ganado terdekat (em15, desa r101) didatangkan ke pemain lalu rutinnya dijalankan
+extern "C" void func_81C7635C(CpuContext *); extern "C" void func_81C7645C(CpuContext *); extern "C" void func_81C7C204(CpuContext *);
+static void kar_sim_musuh(CpuContext *c) {
+    if (!g_simMusuh[0]) return;
+    const std::string apa = g_simMusuh; g_simMusuh[0] = 0;
+    const uint32_t pl = c->gpr[3];
+    uint32_t mgr = 0, em = 0; float dekat = 1e30f;
+    for (uint32_t a = 0x80300000u; a < 0x80450000u && !mgr; a += 4) if (t32(a) == pl && t32(a + 4) >= 8 && t32(a + 4) <= 200 && t32(a + 8) >= 0x800 && t32(a + 8) <= 0x4000) mgr = a;
+    if (!mgr) { host_log("[skrip] EmMgr tidak ketemu"); return; }
+    for (uint32_t i = 1; i < t32(mgr + 4); i++) {
+        const uint32_t e = pl + i * t32(mgr + 8);
+        if ((t32(e) & 1) && MemoryInline::Read8Slow(e + 0x100) == 0x15 && MemoryInline::Read8Slow(e + 0xFC) == 1) {
+            const float dx = tf(e + 0x94) - tf(pl + 0x94), dz = tf(e + 0x9C) - tf(pl + 0x9C);
+            if (dx * dx + dz * dz < dekat) { dekat = dx * dx + dz * dz; em = e; }
+        }
+    }
+    host_log("[skrip] musuh %s: %08X jarak %.0f", apa.c_str(), em, std::sqrt(dekat));
+    if (apa == "leleh") {                                // model lelehnya ada di berkas em2d; di sini kepala Leon sebagai pengganti
+        const uint32_t lb = t32(t32(kPG) + 80); c->gpr[4] = lb + t32(lb + 0x0C * 4 - 6 * 4); c->gpr[5] = lb + t32(lb + 7 * 4);
+        if (karakter()) kar_kepala(c, c->gpr[4], c->gpr[5]);
+        c->gpr[3] = pl; return;
+    }
+    if (apa == "penggal") { panggil(c, func_81C7C204, 0); return; }
+    if (!em) return;
+    const float a = tf(pl + 0xA4), arah = apa == "belakang" ? -1.0f : 1.0f, jarak = apa == "tendang" || apa == "lutut" ? 900.0f : 470.0f;
+    const float x = tf(pl + 0x94) + std::sin(a) * jarak * arah, z = tf(pl + 0x9C) + std::cos(a) * jarak * arah;
+    for (uint32_t o : {0x94u, 0x110u}) { tsf(em + o, x); tsf(em + o + 4, tf(pl + 0x98)); tsf(em + o + 8, z); }
+    tsf(em + 0xA4, apa == "belakang" ? a : a + 3.1415926f);
+    if (apa == "cekik") MemoryInline::Write32Slow(em + 0xFC, 0x01340000);
+    else if (apa == "belakang") MemoryInline::Write32Slow(em + 0xFC, 0x01370000);
+    else panggil(c, apa == "tendang" ? func_81C7635C : func_81C7645C, em);
+}
 static void kar_sim(CpuContext *c) {
+    kar_sim_musuh(c);
     kar_sim_evt(c);
     kar_sim_senjata(c);
     if (!g_simKarakter[0]) return;

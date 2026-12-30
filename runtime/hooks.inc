@@ -151,7 +151,11 @@ extern "C" void __wrap_func_80066B10(CpuContext *c) { if (!karakter()) __real_fu
 ASLI(80066DA8)
 extern "C" void __wrap_func_80066DA8(CpuContext *c) { if (!karakter()) __real_func_80066DA8(c); }   // setFace: raut wajah Leon
 ASLI(80066E50)
-extern "C" void __wrap_func_80066E50(CpuContext *c) { if (!karakter()) __real_func_80066E50(c); }   // setHead(0): kepala polos Leon
+extern "C" void __wrap_func_80066E50(CpuContext *c) { if (!karakter()) __real_func_80066E50(c); else if (!c->gpr[4]) kar_kepala(c, 0, 0); }   // setHead(0): terpenggal
+ASLI(80066F08)
+extern "C" void __wrap_func_80066F08(CpuContext *c) { if (!karakter()) __real_func_80066F08(c); else kar_kepala(c, c->gpr[4], c->gpr[5]); }   // setHead(bin, tpl): meleleh
+ASLI(80119884)
+extern "C" void __wrap_func_80119884(CpuContext *c) { if (kar_kepala_putus(c)) __real_func_80119884(c); }   // cModel::modelInit
 ASLI(80067120)
 extern "C" void __wrap_func_80067120(CpuContext *c) { if (!kar_kain(c, true)) __real_func_80067120(c); }   // kain Leon (jaket, rambut): pasang
 ASLI(8012869C)
@@ -171,6 +175,11 @@ ASLI(8013564C)
 extern "C" void __wrap_func_8013564C(CpuContext *c) {   // PlClothMoveLeon
     if (kar_milik(c->gpr[3])) { kar_evt_tangan(c->gpr[3], kar_jari_ada(karakter())); kar_kain_jalan(c, false, c->gpr[4], c->gpr[5], c->gpr[6]); } else __real_func_8013564C(c);
 }
+#ifndef __SWITCH__
+// simulasi tidak punya berkas suara percakapan: penantian aliran suara yang tak berujung dianggap siap
+ASLI(800F9844)
+extern "C" void __wrap_func_800F9844(CpuContext *c) { static int n; __real_func_800F9844(c); if (!c->gpr[3]) n = 0; else if (++n > 40) { c->gpr[3] = 0; if (n % 2000 == 41) host_log("[sim] aliran suara tidak siap, dilewati"); } }
+#endif
 ASLI(80067150)
 extern "C" void __wrap_func_80067150(CpuContext *c) {
 #ifndef __SWITCH__

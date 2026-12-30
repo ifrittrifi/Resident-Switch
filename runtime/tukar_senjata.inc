@@ -90,7 +90,7 @@ static void tukar_batal(CpuContext *c) {                // tombol B: senjata sem
 
 #ifndef __SWITCH__
 // perintah skrip simulasi: "simpan" membuka layar simpan persis seperti mesin tik (CardSave 80022998), "isitas" menulis isi inventaris
-int g_simSimpan, g_simIsi, g_simSenjata; char g_simKarakter[24], g_simEvt[24];
+int g_simSimpan, g_simIsi, g_simSenjata; char g_simKarakter[24], g_simEvt[24], g_simMusuh[24];
 extern "C" void func_80151FF4(CpuContext *);   // TaskExec(slot, fungsi, argumen)
 static void tukar_sim(CpuContext *c) {
     if (g_simSimpan) { g_simSimpan = 0; MemoryInline::Write8Slow(t32(kPG) + 20386, 0); panggil(c, func_80151FF4, 1, 0x8002278Cu, 1); host_log("[skrip] layar simpan"); }
