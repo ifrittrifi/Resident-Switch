@@ -153,6 +153,11 @@ extern "C" void __wrap_func_80066DA8(CpuContext *c) { if (!karakter()) __real_fu
 ASLI(80066E50)
 extern "C" void __wrap_func_80066E50(CpuContext *c) { if (!karakter()) __real_func_80066E50(c); }   // setHead(0): kepala polos Leon
 ASLI(80067120)
-extern "C" void __wrap_func_80067120(CpuContext *c) { if (!karakter()) __real_func_80067120(c); }   // kain Leon (jaket, rambut): pasang
+extern "C" void __wrap_func_80067120(CpuContext *c) { if (!kar_kain(c, true)) __real_func_80067120(c); }   // kain Leon (jaket, rambut): pasang
 ASLI(80067150)
-extern "C" void __wrap_func_80067150(CpuContext *c) { if (!karakter()) __real_func_80067150(c); }   // kain Leon: gerakkan
+extern "C" void __wrap_func_80067150(CpuContext *c) {
+#ifndef __SWITCH__
+    kar_sim(c);
+#endif
+    if (!kar_kain(c, false)) __real_func_80067150(c);
+}   // kain Leon: gerakkan

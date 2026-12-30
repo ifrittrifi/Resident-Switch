@@ -263,6 +263,8 @@ if (word(e) >> 24 != uint32_t(a)) continue;
                 pthread_mutex_lock(&g_potretLock); const bool beres = g_potret.empty(); pthread_mutex_unlock(&g_potretLock);
                 if (beres) break;
             }
+        } else if (int id; sscanf(b, " senjata %x", &id) == 1) { extern int g_simSenjata; g_simSenjata = id; ms(1800);
+        } else if (sscanf(b, " karakter %23s", w) == 1) { extern char g_simKarakter[24]; snprintf(g_simKarakter, 24, "%s", w); ms(600);
         } else if (strstr(b, "simpan")) { extern int g_simSimpan; g_simSimpan = 1; ms(300);   // buka layar simpan seperti mesin tik
         } else if (strstr(b, "isitas")) { extern int g_simIsi; g_simIsi = 1; ms(300);         // tulis isi inventaris ke log
         } else if (strstr(b, "rekam")) { extern int g_simRekam; g_simRekam = 1; ms(300); }

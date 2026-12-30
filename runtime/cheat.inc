@@ -7,9 +7,9 @@ extern "C" void func_8001EF78(CpuContext *);   // StaFlagChk(bit)
 extern "C" void func_8003B77C(CpuContext *);   // stockDataAdd(data, tabel, jenis)
 
 // panggil fungsi game dari hook tanpa mengubah register pemanggilnya
-static uint32_t panggil(CpuContext *c, void (*f)(CpuContext *), uint32_t a, uint32_t b = 0, uint32_t d = 0) {
+static uint32_t panggil(CpuContext *c, void (*f)(CpuContext *), uint32_t a, uint32_t b = 0, uint32_t d = 0, uint32_t e = 0, uint32_t g = 0) {
     const CpuContext saved = *c;
-    c->gpr[3] = a; c->gpr[4] = b; c->gpr[5] = d;
+    c->gpr[3] = a; c->gpr[4] = b; c->gpr[5] = d; c->gpr[6] = e; c->gpr[7] = g;
     f(c);
     const uint32_t r = c->gpr[3];
     *c = saved;

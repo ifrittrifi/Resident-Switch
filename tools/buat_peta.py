@@ -25,15 +25,24 @@ def peta(d):
 
     def tabel(a, awal):
         """Isi tabel lompat untuk bctr di a: lis/addi di belasan instruksi sebelumnya, lalu lwzx."""
-        hi, basis = {}, []
+        hi, basis, batas = {}, [], 1 << 30
         for p in range(max(awal, a - 0x60), a, 4):
             x = w[p]; op, r, s, imm = x >> 26, x >> 21 & 31, x >> 16 & 31, x & 0xFFFF
+            if op == 10: batas = imm + 1                  # cmplwi rX, N: tabelnya N + 1 butir; sesudahnya bisa tabel fungsi
             if op == 15 and s == 0: hi[r] = imm << 16
             elif op == 14 and s in hi: basis.append(hi[s] + (imm ^ 0x8000) - 0x8000)
             elif op == 32 and s in hi: basis.append(hi[s] + (imm ^ 0x8000) - 0x8000)
+        # basis yang tepat dari register lwzx; lis-nya bisa jauh di awal fungsi (perulangan)
+        val, tepat = {}, []
+        for p in range(awal, a, 4):
+            x = w[p]; op, r, s, imm = x >> 26, x >> 21 & 31, x >> 16 & 31, x & 0xFFFF
+            if op == 15 and s == 0: val[r] = imm << 16
+            elif op == 14 and s in val: val[r] = val[s] + (imm ^ 0x8000) - 0x8000
+            elif op == 31 and x >> 1 & 0x3FF == 23 and p >= a - 0x20: tepat = [val[q] for q in (s, x >> 11 & 31) if q in val]
+        basis = tepat + basis
         for b in basis:
             t, q = [], b
-            while q in data and data[q] in w and abs(data[q] - a) < 0x20000: t.append(data[q]); q += 4
+            while len(t) < batas and q in data and data[q] in w and abs(data[q] - a) < 0x20000: t.append(data[q]); q += 4
             if len(t) >= 2: return t
         return []
 
@@ -75,7 +84,8 @@ def peta(d):
             if y >> 26 == 14 and y >> 16 & 31 == r: kode.add((x & 0xFFFF) * 65536 + ((y & 0xFFFF) ^ 0x8000) - 0x8000)
             if y >> 26 == 15 and y >> 21 & 31 == r: break
     def penutup(x): return x in (0, 0x60000000, 0x4E800020, 0x4E800420, 0x4C000064) or x & 0xFC000001 == 0x48000000
-    tambah = {v for v in (*data.values(), *kode) if v in w and w[v] and v not in f and v not in dalam and penutup(w.get(v - 4, 0))}
+    tambah = {v for v in (*data.values(), *kode) if v in w and w[v] and v not in f and penutup(w.get(v - 4, 0))
+              and (v not in dalam or w[v] >> 16 == 0x9421)}     # stwu r1: awal fungsi, walau tabelnya tersambung ke tabel lompat
     return f, tambah, rentang
 
 
