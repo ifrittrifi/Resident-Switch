@@ -21,7 +21,7 @@
     X(vkCreateDescriptorSetLayout) X(vkCreatePipelineLayout) X(vkCreateGraphicsPipelines) X(vkCreateDescriptorPool) \
     X(vkResetDescriptorPool) X(vkAllocateDescriptorSets) X(vkUpdateDescriptorSets) X(vkCreateSampler) X(vkCmdPipelineBarrier) \
     X(vkCmdCopyBufferToImage) X(vkCmdBeginRenderPass) X(vkCmdEndRenderPass) X(vkCmdBindPipeline) X(vkCmdBindDescriptorSets) \
-    X(vkCmdBindVertexBuffers) X(vkCmdBindIndexBuffer) X(vkCmdSetViewport) X(vkCmdSetScissor) X(vkCmdDraw) X(vkCmdDrawIndexed) \
+    X(vkCmdBindVertexBuffers) X(vkCmdBindIndexBuffer) X(vkCmdSetViewport) X(vkCmdSetScissor) X(vkCmdSetBlendConstants) X(vkCmdDraw) X(vkCmdDrawIndexed) \
     X(vkCmdBlitImage) X(vkCmdClearColorImage) X(vkCmdClearDepthStencilImage) X(vkCmdClearAttachments) X(vkCmdPushConstants) \
     X(vkCreatePipelineCache) X(vkGetPipelineCacheData) X(vkDestroyShaderModule) \
     X(vkCreateQueryPool) X(vkCmdResetQueryPool) X(vkCmdWriteTimestamp) X(vkGetQueryPoolResults) X(vkCmdBeginQuery) X(vkCmdEndQuery)
@@ -49,7 +49,7 @@ VkFramebuffer fb_efb;
 VkDescriptorSetLayout set_ubo, set_tex, set_salin;
 VkPipelineLayout layout, layout_salin;
 VkShaderModule sh_svert, sh_sfrag;
-VkPipeline pipa_salin, pipa_layar;
+VkPipeline pipa_salin, pipa_layar, pipa_hapus[2];     // hapus: [0] warna saja, [1] alfa saja
 VkPipelineCache cache;
 VkDescriptorPool pool[GPU_SLOTS];
 std::map<uint32_t, VkSampler> samplers;
@@ -571,7 +571,8 @@ bool draw(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
         if (p.jenis == GX_HAPUS) {
             VkClearAttachment a[2]{};
             uint32_t n = 0;
-            if (p.bagian & 3) {
+            const uint32_t sebagian = (p.bagian & 3) == 3 ? 0 : p.bagian & 3;
+            if ((p.bagian & 3) == 3) {
                 a[n].aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
                 for (int i = 0; i < 4; i++) a[n].clearValue.color.float32[i] = float(p.warna >> (8 * i) & 255) / 255.0f;
                 n++;
@@ -580,7 +581,18 @@ bool draw(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
             const int w = std::min<int>(p.asal[2], GX_WIDTH - p.asal[0]), h = std::min<int>(p.asal[3], GX_HEIGHT - p.asal[1]);
             if (w <= 0 || h <= 0) continue;
             const VkClearRect r{kotak(p.asal[0], p.asal[1], w, h), 0, 1};
-            vkCmdClearAttachments_(cmd, n, a, 1, &r);
+            if (n) vkCmdClearAttachments_(cmd, n, a, 1, &r);
+            if (sebagian) {
+                float k[4];
+                for (int i = 0; i < 4; i++) k[i] = float(p.warna >> (8 * i) & 255) / 255.0f;
+                vkCmdBindPipeline_(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipa_hapus[sebagian >> 1]);
+                vkCmdSetBlendConstants_(cmd, k);
+                vkCmdSetScissor_(cmd, 0, 1, &r.rect);
+                const float pc[5]{};
+                vkCmdPushConstants_(cmd, layout_salin, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof pc, pc);
+                vkCmdDraw_(cmd, 3, 1, 0, 0);
+                terpasang = VK_NULL_HANDLE; lalu = nullptr;    // pasang ulang semuanya untuk gambar berikutnya
+            }
             continue;
         }
         const VkPipeline pipa = pipa_frame[p.pipa];
@@ -725,6 +737,24 @@ bool gpu_init(const GpuDevice &d, int n, const char *folder_shader, bool rincian
     for (int i = 0; i < 2; i++) {
         Dasar k(sh_svert, sh_sfrag, layout_salin, i ? pass_layar : pass_salin);
         OK(vkCreateGraphicsPipelines_(d.device, cache, 1, &k.pi, nullptr, i ? &pipa_layar : &pipa_salin));
+    }
+    // Penghapusan yang hanya mengenai warna atau hanya alfa: vkCmdClearAttachments selalu mengenai keduanya, jadi digambar
+    // sebagai satu segitiga dengan masker tulis. Warnanya dari konstanta pencampuran; shader-nya hanya mengeluarkan vec4(1).
+    static const std::vector<uint32_t> satu = {0x07230203, 0x00010000, 0, 11, 0,
+        0x00020011, 1, 0x0003000E, 0, 1, 0x0006000F, 4, 1, 0x6E69616D, 0, 2, 0x00030010, 1, 7, 0x00040047, 2, 30, 0,
+        0x00020013, 3, 0x00030021, 4, 3, 0x00030016, 5, 32, 0x00040017, 6, 5, 4, 0x00040020, 7, 3, 6, 0x0004003B, 7, 2, 3,
+        0x0004002B, 5, 8, 0x3F800000, 0x0007002C, 6, 9, 8, 8, 8, 8,
+        0x00050036, 3, 1, 0, 4, 0x000200F8, 10, 0x0003003E, 2, 9, 0x000100FD, 0x00010038};
+    const VkShaderModule sh_satu = modul(satu);
+    for (int i = 0; i < 2; i++) {
+        Dasar k(sh_svert, sh_satu, layout_salin, pass_efb);
+        const VkDynamicState dyn[3] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_BLEND_CONSTANTS};
+        k.dy.dynamicStateCount = 3; k.dy.pDynamicStates = dyn;
+        k.ba.blendEnable = VK_TRUE;
+        k.ba.srcColorBlendFactor = VK_BLEND_FACTOR_CONSTANT_COLOR; k.ba.dstColorBlendFactor = VK_BLEND_FACTOR_ZERO;
+        k.ba.srcAlphaBlendFactor = VK_BLEND_FACTOR_CONSTANT_ALPHA; k.ba.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+        k.ba.colorWriteMask = i ? 8 : 7;
+        OK(vkCreateGraphicsPipelines_(d.device, cache, 1, &k.pi, nullptr, &pipa_hapus[i]));
     }
     for (VkDescriptorPool &p : pool) if (!(p = buat_kolam(1024, 1024, 4))) return false;   // salinan EFB dan blok register
     VkPhysicalDeviceProperties sifat;

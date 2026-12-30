@@ -4,19 +4,48 @@ Port Resident Evil 4: Wii Edition (USA, `RB4E08`) ke Nintendo Switch lewat rekom
 Dasar runtime: [Basara2-Switch](https://github.com/ifrittrifi/Basara2-Switch). Perender: [MesaBO2-Switch](https://github.com/ifrittrifi/MesaBO2-Switch).
 **Repo ini harus tetap privat: akan berisi kode game.**
 
-Status: tahap 3 (simulasi PC). Game boot, OS Wii, thread, grafis, dan pembacaan disc jalan, lalu berhenti karena
-data game belum ada di simulasi. Belum pernah menampilkan gambar. NRO belum dibangun.
+Status: tahap 3 selesai di **simulasi PC**: judul, menu, New Game, adegan mobil, gameplay r100 dengan HUD, dan QTE batu
+menggelinding r10a sampai selesai. **NRO belum pernah dibangun dan belum pernah dicoba di Switch.**
 
 | Berkas | Guna |
 |---|---|
 | `main.dol`, `rel/`, `re4.yml` | kode game dan setelan penerjemah |
 | `tools/gabung_rel.py` | menggabungkan `main.dol` dan 146 modul REL menjadi satu program |
 | `runtime/` | pengganti perangkat Wii, dari Basara2-Switch; `alamat.h`, `hooks.inc`, `modul.inc` khusus game ini |
+| `runtime/cheat.inc` | cheat, diatur lewat `config.ini` |
+| `runtime/matematika.inc` | fungsi matematika terpanas versi asli mesin |
 | `sim/`, `tools/sim_lokal.sh` | simulasi PC tanpa .NET |
 | `tools/ambil_bahan.sh`, `ambil_uji.sh` | Termux: ekstrak RVZ, kemas kode, kemas data uji |
 | `tools/kenali.py`, `cari_simbol.py`, `buat_peta.py` | cari alamat SDK, buat peta fungsi |
 
-Workflow (semua manual, belum pernah dijalankan di repo ini): `translate`, `full-build`, `no-cache-build`.
+Workflow (semua manual): `translate` (sudah lulus: 38.142 fungsi, 0 opcode tidak dikenal), `full-build`, `no-cache-build`
+(keduanya belum pernah dijalankan).
+
+## Pasang di Switch
+
+    sdmc:/switch/Resident-Switch/Resident-Switch.nro
+    sdmc:/switch/Resident-Switch/game/sys/      (dari tools/ambil_bahan.sh)
+    sdmc:/switch/Resident-Switch/game/files/    (seluruh isi disc milik sendiri)
+
+Buka lewat title takeover (tahan R saat membuka sebuah game), bukan lewat album. `config.ini` dibuat sendiri saat pertama
+dijalankan. Tahan + dan - selama 1 detik untuk keluar. Log: `Resident-Switch.log`.
+
+## Cheat (`config.ini`, bagian `[cheat]`, bawaan mati)
+
+| Kunci | Hasil | Uji di simulasi |
+|---|---|---|
+| `unlock_everything` | Professional, kostum, mode ekstra | Professional dan pilihan kostum muncul; mode ekstra belum dilihat |
+| `unlimited_ammo` | peluru cadangan tidak habis, tetap harus reload | 0 ke 10 dan 6 ke 10 |
+| `all_weapon_in_shop` | 25 senjata di pedagang | data pedagang benar; layar toko belum dilihat |
+| `money` | jumlah uang | 0 ke 5.000.000 |
+| `auto_qte` | tombol QTE tertekan sendiri, sekali atau berulang | batu r10a lolos; QTE lain belum dicoba |
+
+## Optimasi
+
+- Panggilan fungsi langsung ke tujuan: 0 panggilan tetap lewat tabel; 27.481 panggilan lewat batu loncatan diluruskan.
+  Panggilan virtual (tujuannya baru diketahui saat jalan) tetap mencari alamat.
+- Kali matriks, normalisasi vektor, akar, dan kulit karakter memakai kode asli mesin. `SIM_UJI_MAT=1` membandingkannya bit
+  demi bit dengan kode game: 0 beda dari puluhan juta panggilan.
 
 ## Tahap
 
@@ -33,7 +62,7 @@ Tiap modul diberi alamat tetap sendiri sesudah MEM1 (0x81800000 ke atas), semua 
 diterjemahkan, dan `OSLink`/`OSUnlink` diganti `runtime/modul.inc` yang hanya mengisi ulang data modul.
 
 - [T] Seluruh 379.028 cabang di kode modul menuju alamat kode yang sah.
-- [D] Pemasangan modul saat game berjalan belum pernah teruji: simulasi belum sampai ke sana.
+- Pemasangan dan pelepasan modul saat game berjalan: lulus di simulasi (ruangan, musuh, senjata).
 - Hanya 2,7 MB kode modul yang unik. Musuh em10-em4f hampir kembar (sekitar 274 KB masing-masing), jadi NRO dan
   waktu build bisa dikecilkan banyak bila kodenya dipakai bersama. Belum dikerjakan.
 

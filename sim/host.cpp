@@ -263,7 +263,8 @@ if (word(e) >> 24 != uint32_t(a)) continue;
                 pthread_mutex_lock(&g_potretLock); const bool beres = g_potret.empty(); pthread_mutex_unlock(&g_potretLock);
                 if (beres) break;
             }
-        } else if (strstr(b, "dump")) { dump_mem(); host_log("[skrip] dump"); }
+        } else if (strstr(b, "rekam")) { extern int g_simRekam; g_simRekam = 1; ms(300); }
+        else if (strstr(b, "dump")) { dump_mem(); host_log("[skrip] dump"); }
         else if (strstr(b, "quit")) { g_done = 1; break; }
     }
     if (f) fclose(f);

@@ -395,6 +395,7 @@ bool sama_keadaan(const GxPerintah &a, const GxPerintah &b) {
 
 }
 #ifndef __SWITCH__
+int g_simRekam = 0;      // perintah skrip "rekam": tulis semua perintah satu frame ke log
 bool g_simTanpaDual;    // driver Vulkan simulasi tidak punya dual source: alfa asli yang disimpan (sim/layar.cpp)
 #endif
 namespace {
@@ -793,6 +794,18 @@ void terbitkan() {
     simpanan_rapikan();
     ubah_xf = ubah_xfreg = ubah_bp = true;
 }
+#ifndef __SWITCH__
+static void rekam_frame() {
+    const char *J[] = {"gambar", "salin", "hapus", "tampil"};
+    for (size_t i = 0; i < g_build.perintah.size(); i++) {
+        const GxPerintah &d = g_build.perintah[i];
+        if (d.jenis == GX_GAMBAR) {
+            const GxPipe &p = g_build.pipa[d.pipa];
+            host_log("[rekam] %zu gambar idx=%u campur=%03X dalam=%02X bentuk=%02X gunting=%d,%d %dx%d salinan0=%X tex0=%d", i, d.jumlah, p.campur, p.dalam, p.bentuk, d.gunting[0], d.gunting[1], d.gunting[2], d.gunting[3], d.ikat[0].salinan, d.ikat[0].tex != nullptr);
+        } else host_log("[rekam] %zu %s asal=%d,%d %dx%d kunci=%X format=%X warna=%08X bagian=%u z=%f", i, J[d.jenis], d.asal[0], d.asal[1], d.asal[2], d.asal[3], d.kunci, d.format, d.warna, d.bagian, d.kedalaman);
+    }
+}
+#endif
 void salin_efb(uint32_t data) {
     putus();
     GxPerintah d{};
@@ -830,6 +843,9 @@ void salin_efb(uint32_t data) {
             host_log("[efb] hapus xfb=%d %d,%d %dx%d warna=%08X bagian=%u z=%f", xfb, d.asal[0], d.asal[1], d.asal[2], d.asal[3], d.warna, d.bagian, d.kedalaman);
 #endif
     }
+#ifndef __SWITCH__
+    if (xfb && g_simRekam) { rekam_frame(); g_simRekam = 0; }
+#endif
     if (xfb) terbitkan();
 }
 void draw_reset() {
