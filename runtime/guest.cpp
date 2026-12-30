@@ -7,6 +7,9 @@
 #include "host.h"
 #include "fiber.h"
 #include <algorithm>
+#include <array>
+#include <iterator>
+#include <set>
 #include <cstdio>
 #include <cstring>
 #include <cmath>

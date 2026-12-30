@@ -33,7 +33,8 @@ dijalankan. Tahan + dan - selama 1 detik untuk keluar. Log: `Resident-Switch.log
 ## Layar lebar
 
 Game selalu mendapat jawaban "TV 16:9" (`SCGetAspectRatio`, 801C80F4). Proyeksinya 4:3 di 448 baris, yang ditampilkan 336 baris
-tengah: 1,3333 / 0,75 = 1,7778, tepat 16:9 tanpa peregangan. `SIM_43=1` di simulasi mengembalikan mode 4:3 untuk pembanding.
+tengah: 1,3333 / 0,75 = 1,7778, tepat 16:9 tanpa peregangan. Diperiksa: judul, Options, adegan mobil, gameplay, QTE batu,
+inventaris, peta, dan pemutar film (dengan film pola uji buatan sendiri, tanpa suara). `SIM_43=1` di simulasi mengembalikan mode 4:3 untuk pembanding.
 
 ## Cheat (`config.ini`, bagian `[cheat]`, bawaan mati)
 
@@ -44,6 +45,11 @@ tengah: 1,3333 / 0,75 = 1,7778, tepat 16:9 tanpa peregangan. `SIM_43=1` di simul
 | `all_weapon_in_shop` | 25 senjata di pedagang | data pedagang benar; layar toko belum dilihat |
 | `money` | jumlah uang | 0 ke 5.000.000 |
 | `auto_qte` | tombol QTE tertekan sendiri, sekali atau berulang | batu r10a lolos; QTE lain belum dicoba |
+| `auto_puzzle` | puzzle menyelesaikan dirinya begitu dibuka | logika lulus; belum dilihat di ruangan aslinya |
+
+`auto_puzzle` (`runtime/teka_teki.inc`): lambang pintu r105, simbol r108/r118, lampu gereja r117, panel lukisan r209, lukisan geser
+r20e, terminal r307, serta dua versinya di bab Ada (lampunya berjawaban lain). Puzzle yang meminta barang (pedang r207, cawan r211,
+lambang Salazar) atau aksi (derek r30b, lift, saklar) tidak termasuk. `SIM_UJI_TEKA=1` menjalankan uji logikanya.
 
 ## Optimasi
 

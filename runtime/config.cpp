@@ -17,7 +17,9 @@ static const char kCheat[] =
     "# 1 - 99999999: uang diisi ulang ke jumlah ini tiap masuk ruangan bila kurang; false = mati\n"
     "money = false\n"
     "# true / false. Tombol QTE tertekan sendiri, baik tekan berulang (lari dari batu) maupun tekan sekali (menghindar)\n"
-    "auto_qte = false\n";
+    "auto_qte = false\n"
+    "# true / false. Puzzle menyelesaikan dirinya sendiri begitu dibuka\n"
+    "auto_puzzle = false\n";
 
 static bool ya(const char *v) { return !strcmp(v, "1") || !strcmp(v, "true"); }
 
@@ -37,6 +39,7 @@ static Config muat() {
             else if (!strcmp(k, "all_weapon_in_shop")) c.all_weapon_in_shop = ya(v);
             else if (!strcmp(k, "money")) c.money = int(std::clamp(atof(v), 0.0, 99999999.0));   // "false" = 0
             else if (!strcmp(k, "auto_qte")) c.auto_qte = ya(v);
+            else if (!strcmp(k, "auto_puzzle")) c.auto_puzzle = ya(v);
         }
         fclose(f);
         if (!ada && (f = fopen(path.c_str(), "a"))) { fputs(kCheat, f); fclose(f); }
@@ -46,7 +49,7 @@ static Config muat() {
         fclose(f);
     }
     host_log("[config] resolution=%d profil=%d", c.resolusi, c.profil);
-    host_log("[config] unlock=%d ammo=%d senjata=%d uang=%d qte=%d", c.unlock_everything, c.unlimited_ammo, c.all_weapon_in_shop, c.money, c.auto_qte);
+    host_log("[config] unlock=%d ammo=%d senjata=%d uang=%d qte=%d puzzle=%d", c.unlock_everything, c.unlimited_ammo, c.all_weapon_in_shop, c.money, c.auto_qte, c.auto_puzzle);
     return c;
 }
 const Config &config() {

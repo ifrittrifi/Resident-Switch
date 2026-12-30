@@ -15,6 +15,7 @@ assert n == 1; open(p, "w").write(s)
 PY
 fi
 mkdir -p "$K/inc"
+[ ! -e "$D/runtime/modul_tetap.h" ] || { echo "hapus runtime/modul_tetap.h dulu: isinya untuk build penuh dan akan dipakai menggantikan milik simulasi"; exit 1; }
 python3 "$D/tools/gabung_rel.py" "$D/main.dol" "$D/rel" "$K/gabung.dol" "$K/inc/modul_tetap.h.baru" $MODUL
 cmp -s "$K/inc/modul_tetap.h.baru" "$K/inc/modul_tetap.h" || cp "$K/inc/modul_tetap.h.baru" "$K/inc/modul_tetap.h"
 python3 "$D/tools/buat_peta.py" "$K/gabung.dol" "$K/map.txt"

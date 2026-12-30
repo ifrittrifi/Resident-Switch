@@ -96,8 +96,15 @@ extern "C" void __wrap_func_8007DF3C(CpuContext *c) {   // cActionButton::set
 }
 ASLI(8007D838)
 extern "C" void __wrap_func_8007D838(CpuContext *c) { if (cheat_qte_jawab(c->gpr[4])) c->gpr[3] = 1; else __real_func_8007D838(c); }   // cActionButton::checkButton
+ASLI(8199E638)
+#include "teka_teki.inc"
 ASLI(8012A46C)
-extern "C" void __wrap_func_8012A46C(CpuContext *c) { __real_func_8012A46C(c); cheat_qte_tekan(); }   // PadRead
+extern "C" void __wrap_func_8012A46C(CpuContext *c) {
+    __real_func_8012A46C(c); cheat_qte_tekan();
+#ifndef __SWITCH__
+    teka_uji(c);
+#endif
+}   // PadRead
 // matematika terpanas (matematika.inc)
 MAT(80181C5C, "PSMTXConcat", mat_kali, c->gpr[5], 48)
 MAT(80182824, "PSVECNormalize", mat_satuan, c->gpr[4], 12)
@@ -112,3 +119,12 @@ SKIP(801C80F4, "SCGetAspectRatio", c->gpr[3] = getenv("SIM_43") ? 0 : 1)
 #else
 SKIP(801C80F4, "SCGetAspectRatio", c->gpr[3] = 1)
 #endif
+
+// cheat auto_puzzle (teka_teki.inc)
+ASLI(8014E2A0)
+extern "C" void __wrap_func_8014E2A0(CpuContext *c) { if (!teka_menu(c)) __real_func_8014E2A0(c); }     // SceMesSet
+ASLI(8003E5D0)
+extern "C" void __wrap_func_8003E5D0(CpuContext *c) { if (!teka_menu(c)) __real_func_8003E5D0(c); }     // MessageControl::MesSet
+ASLI(8014E4A0)
+extern "C" void __wrap_func_8014E4A0(CpuContext *c) { if (!teka_pilih(c)) __real_func_8014E4A0(c); }    // SceMesGetSelection
+extern "C" void __wrap_func_8199E638(CpuContext *c) { const uint32_t p = c->gpr[3]; __real_func_8199E638(c); teka_geser(c, p); }   // r20e_checkSolved
