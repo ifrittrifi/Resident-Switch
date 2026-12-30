@@ -32,8 +32,9 @@ static const Karakter kKarakterDaftar[] = {
     {"krauser", "/Em/pl0a.das", {{4, 5, 'B'}, {6, 7, 'W'}, {8, 9, '+'}, {0x0E, 0x0F, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0},
     {"leon2", "/Em/pl08.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0},
     {"leon3", "/Em/pl09.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0},
+    {"police", "/Em/pl07.das", {{4, 6, 'B'}, {5, 6, 'W'}}, 0, 0, 0, 0, {}, KAIN_DIAM, 0, 34},
+    {"police2", "/Em/pl07.das", {{7, 9, 'B'}, {8, 9, 'W'}}, 0, 0, 0, 0, {}, KAIN_DIAM, 0, 34},
 #ifndef __SWITCH__
-    {"x07", "/Em/pl07.das", {{4, 6, 'B'}, {5, 6, '+'}}, 0}, {"x07b", "/Em/pl07.das", {{7, 9, 'B'}, {8, 9, '+'}}, 0}, {"x07c", "/Em/pl07.das", {{10, 11, 'B'}}, 0},
     {"x12", "/Em/pl12.das", {{4, 5, 'B'}}, 0},
 #endif
 };
@@ -144,13 +145,13 @@ static bool kar_model(CpuContext *c) {                  // pengganti cPlLeon::se
         if (b.peran == 'R') { tulis(40, m); MemoryInline::Write32Slow(m, t32(m) | 0x40); }
     }
     // pisau tetap milik Leon, disembunyikan sampai dipakai
-    const uint32_t pisau = kar_buat(c, pl, kar_pisau(leon + t32(leon + 0x0D * 4), leon + t32(leon + 4 * 4), kar_isi(4)), leon + t32(leon + 5 * 4));
+    const uint32_t pisau = kar_buat(c, pl, kar_pisau(leon + t32(leon + 0x0D * 4), leon + t32(leon + 4 * 4), kar_isi(k->bagian[0].bin)), leon + t32(leon + 5 * 4));
     tulis(44, pisau);
     if (pisau) panggil(c, func_80066610, tubuh, 0);
     panggil(c, func_8006386C, pl, 1);
     kar_tangan(c, true, 0); kar_tangan(c, false, 1);
-    kar_kaki(pl, kar_isi(4));
-    host_log("[karakter] model %s terpasang, %u tulang", k->nama, MemoryInline::Read8Slow(kar_isi(4) + 0x19));
+    kar_kaki(pl, kar_isi(k->bagian[0].bin));
+    host_log("[karakter] model %s terpasang, %u tulang", k->nama, MemoryInline::Read8Slow(kar_isi(k->bagian[0].bin) + 0x19));
     return true;
 }
 static bool kar_tangan(CpuContext *c, bool kanan, uint32_t jenis) {
@@ -215,8 +216,11 @@ extern "C" void func_80036A40(CpuContext *); extern "C" void func_80036A84(CpuCo
 extern "C" void func_80138C94(CpuContext *); extern "C" void func_80138F78(CpuContext *); extern "C" void func_80138F94(CpuContext *);   // weaponRelease/Load/Init
 static void kar_sim_senjata(CpuContext *c) {
     if (!g_simSenjata) return;
-    const uint32_t id = uint32_t(g_simSenjata), pl = c->gpr[3], butir = t32(kItemMgr + 12); g_simSenjata = 0;
+    const uint32_t id = uint32_t(g_simSenjata), pl = c->gpr[3], kini = t32(kItemMgr + 12); g_simSenjata = 0;
+    static uint32_t butir, tanda;                       // granat dan roket habis sekali pakai: butirnya dihidupkan lagi
+    if (kini) { butir = kini; tanda = MemoryInline::Read8Slow(kini + 4); }
     if (!butir) { host_log("[skrip] tidak ada butir terpasang"); return; }
+    MemoryInline::Write8Slow(butir + 4, uint8_t(tanda));
     MemoryInline::Write16Slow(butir, uint16_t(id)); MemoryInline::Write16Slow(butir + 2, 1); MemoryInline::Write16Slow(butir + 6, 0);
     MemoryInline::Write16Slow(butir + 8, uint16_t(panggil(c, func_80036B1C, id, 1) & 0x1FFF));
     panggil(c, func_800357B8, kItemMgr, butir);
