@@ -47,6 +47,11 @@ inventaris, peta, dan pemutar film (dengan film pola uji buatan sendiri, tanpa s
 | `auto_qte` | tombol QTE tertekan sendiri, sekali atau berulang | batu r10a lolos; QTE lain belum dicoba |
 | `auto_puzzle` | puzzle menyelesaikan dirinya begitu dibuka | logika lulus; belum dilihat di ruangan aslinya |
 | `weapon_swap` | barang yang sedang diangkat di inventaris (X) berganti menjadi senjata: R3 berikutnya, L3 sebelumnya, B batal | spray menjadi Riot Gun, Handgun menjadi Red9; tetap ada sesudah simpan, mulai ulang, dan Load; Red9 menembak |
+| `character` | tubuh pemain: `ada`, `luis`, `hunk`, `wesker`, `krauser` | Ada: cutscene mobil, QTE batu, tembak, isi ulang; Luis: tembak, isi ulang; tiga lainnya belum diuji (datanya belum ada) |
+
+`character` (`runtime/karakter.inc`) hanya mengganti sumber model di `cPlLeon::setModel`, `setRightHand`, dan `setLeftHand`; `pl_type`
+tetap 0. Mengganti `pl_type` memang membuat macet: `Event::ExeBeginEvt` hanya mendaftarkan model Leon ke cutscene bila `pl_type` 0,
+dan tabel berkas senjata karakter lain hampir kosong. Akibatnya cutscene, potret inventaris, dan suara tetap Leon.
 
 `auto_puzzle` (`runtime/teka_teki.inc`): lambang pintu r105, simbol r108/r118, lampu gereja r117, panel lukisan r209, lukisan geser
 r20e, terminal r307, serta dua versinya di bab Ada (lampunya berjawaban lain). Puzzle yang meminta barang (pedang r207, cawan r211,

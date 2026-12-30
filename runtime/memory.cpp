@@ -3,7 +3,9 @@
 // Tulisan ke 0xCC008000 diteruskan ke pengurai GX.
 #include "guest_abi/memory_access.h"
 #include "guest_abi/exec_guard.h"
+#include <strings.h>
 #include "alamat.h"
+#include "config.h"
 #include "modul_tetap.h"
 #include "host.h"
 #include <cstdio>
@@ -211,7 +213,7 @@ extern "C" int guest_load_dol(const char *path) {
         {0x80000020, 0x0D15EA5E}, {0x80000024, 1}, {0x80000028, 0x01800000}, {0x8000002C, 0x00000023},
         {0x80000034, 0x817FEC60}, {0x800000F0, 0x01800000}, {0x800000F8, 243000000}, {0x800000FC, 729000000},
         {0x80003100, 0x01800000}, {0x80003104, 0x01800000}, {0x80003118, 0x04000000}, {0x8000311C, 0x04000000},
-        {0x80003120, 0x93400000}, {0x80003124, 0x90000800}, {0x80003128, 0x933E0000},
+        {0x80003120, 0x93400000}, {0x80003124, 0x90000800}, {0x80003128, strcasecmp(config().character, "leon") ? uint32_t(kArenaKarakter) : 0x933E0000u},
         {0x80003130, 0x933E0000}, {0x80003134, 0x93400000}, {0x80003138, 0x00000011}};
     for (auto &e : init) wr<uint32_t>(e.a, e.v);
     static const char id[8] = {'R', 'B', '4', 'E', '0', '8', 0, 0};

@@ -21,7 +21,9 @@ static const char kCheat[] =
     "# true / false. Puzzle menyelesaikan dirinya sendiri begitu dibuka\n"
     "auto_puzzle = false\n"
     "# true / false. Di inventaris, saat senjata atau barang sedang diangkat: ganti menjadi senjata. R3 = berikutnya, L3 = sebelumnya, B = batal\n"
-    "weapon_swap = false\n";
+    "weapon_swap = false\n"
+    "# leon / ada / luis / hunk / wesker / krauser. Hanya tubuhnya: gerakan, senjata, dan cutscene tetap milik Leon. Mulai ulang game\n"
+    "character = leon\n";
 
 static bool ya(const char *v) { return !strcmp(v, "1") || !strcmp(v, "true"); }
 
@@ -43,6 +45,7 @@ static Config muat() {
             else if (!strcmp(k, "auto_qte")) c.auto_qte = ya(v);
             else if (!strcmp(k, "auto_puzzle")) c.auto_puzzle = ya(v);
             else if (!strcmp(k, "weapon_swap")) c.weapon_swap = ya(v);
+            else if (!strcmp(k, "character")) snprintf(c.character, sizeof c.character, "%s", v);
         }
         fclose(f);
         if (!ada && (f = fopen(path.c_str(), "a"))) { fputs(kCheat, f); fclose(f); }
@@ -52,7 +55,7 @@ static Config muat() {
         fclose(f);
     }
     host_log("[config] resolution=%d profil=%d", c.resolusi, c.profil);
-    host_log("[config] unlock=%d ammo=%d senjata=%d uang=%d qte=%d puzzle=%d tukar=%d", c.unlock_everything, c.unlimited_ammo, c.all_weapon_in_shop, c.money, c.auto_qte, c.auto_puzzle, c.weapon_swap);
+    host_log("[config] unlock=%d ammo=%d senjata=%d uang=%d qte=%d puzzle=%d tukar=%d karakter=%s", c.unlock_everything, c.unlimited_ammo, c.all_weapon_in_shop, c.money, c.auto_qte, c.auto_puzzle, c.weapon_swap, c.character);
     return c;
 }
 const Config &config() {

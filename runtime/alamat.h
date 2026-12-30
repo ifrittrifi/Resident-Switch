@@ -12,6 +12,7 @@ enum : uint32_t {
     kRunQueueBits = 0x8043E4E8,
     kRunQueueHint = 0x8043E4E4,
     kReschedule = 0x8043E4E0,
+    kArenaKarakter = 0x930E0000u,             // akhir arena MEM2 bila cheat character dipakai (karakter.inc)
     kPemanggilSaveContext = 0x8017E9F4,   // alamat kembali OSSaveContext di dalam SelectThread (8017E8F4)
     kOSWakeupThread = 0x8017F6B4,
 

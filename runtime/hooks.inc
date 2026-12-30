@@ -137,3 +137,22 @@ ASLI(8013EA30)
 extern "C" void __wrap_func_8013EA30(CpuContext *c) { tukar_batal(c); __real_func_8013EA30(c); }        // pzlPlayer::relPiece
 ASLI(8013E990)
 extern "C" void __wrap_func_8013E990(CpuContext *c) { __real_func_8013E990(c); if (c->gpr[3]) g_tukarKeping = 0; }   // pzlPlayer::putPiece
+
+// cheat character (karakter.inc): sumber model pemain dibelokkan, logikanya tetap Leon
+#include "karakter.inc"
+ASLI(800668B8)
+extern "C" void __wrap_func_800668B8(CpuContext *c) { if (!kar_model(c)) __real_func_800668B8(c); }                        // cPlLeon::setModel
+ASLI(80066B68)
+extern "C" void __wrap_func_80066B68(CpuContext *c) { if (!kar_tangan(c, true, c->gpr[4])) __real_func_80066B68(c); }      // setRightHand
+ASLI(80066C40)
+extern "C" void __wrap_func_80066C40(CpuContext *c) { if (!kar_tangan(c, false, c->gpr[4])) __real_func_80066C40(c); }     // setLeftHand
+ASLI(80066B10)
+extern "C" void __wrap_func_80066B10(CpuContext *c) { if (!karakter()) __real_func_80066B10(c); }   // setWound: luka di lengan Leon
+ASLI(80066DA8)
+extern "C" void __wrap_func_80066DA8(CpuContext *c) { if (!karakter()) __real_func_80066DA8(c); }   // setFace: raut wajah Leon
+ASLI(80066E50)
+extern "C" void __wrap_func_80066E50(CpuContext *c) { if (!karakter()) __real_func_80066E50(c); }   // setHead(0): kepala polos Leon
+ASLI(80067120)
+extern "C" void __wrap_func_80067120(CpuContext *c) { if (!karakter()) __real_func_80067120(c); }   // kain Leon (jaket, rambut): pasang
+ASLI(80067150)
+extern "C" void __wrap_func_80067150(CpuContext *c) { if (!karakter()) __real_func_80067150(c); }   // kain Leon: gerakkan
