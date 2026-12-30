@@ -46,6 +46,7 @@ inventaris, peta, dan pemutar film (dengan film pola uji buatan sendiri, tanpa s
 | `money` | jumlah uang | 0 ke 5.000.000 |
 | `auto_qte` | tombol QTE tertekan sendiri, sekali atau berulang | batu r10a lolos; QTE lain belum dicoba |
 | `auto_puzzle` | puzzle menyelesaikan dirinya begitu dibuka | logika lulus; belum dilihat di ruangan aslinya |
+| `weapon_swap` | barang yang sedang diangkat di inventaris (X) berganti menjadi senjata: R3 berikutnya, L3 sebelumnya, B batal | spray menjadi Riot Gun, Handgun menjadi Red9; tetap ada sesudah simpan, mulai ulang, dan Load; Red9 menembak |
 
 `auto_puzzle` (`runtime/teka_teki.inc`): lambang pintu r105, simbol r108/r118, lampu gereja r117, panel lukisan r209, lukisan geser
 r20e, terminal r307, serta dua versinya di bab Ada (lampunya berjawaban lain). Puzzle yang meminta barang (pedang r207, cawan r211,

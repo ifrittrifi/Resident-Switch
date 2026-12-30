@@ -15,7 +15,7 @@ struct Config {
     int resolusi = 2;               // 0 = ikut layar, 1 = 640x528, 2 = 2x, 3 = 3x
     bool profil = false;
     // cheat (cheat.inc)
-    bool unlock_everything = false, unlimited_ammo = false, all_weapon_in_shop = false, auto_qte = false, auto_puzzle = false;
+    bool unlock_everything = false, unlimited_ammo = false, all_weapon_in_shop = false, auto_qte = false, auto_puzzle = false, weapon_swap = false;
     int money = 0;                  // 0 = mati
 };
 const Config &config();             // dibaca sekali

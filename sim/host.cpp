@@ -214,7 +214,7 @@ static void poke(uint32_t a, uint32_t v) {
 }
 static uint32_t tombol(const char *s) {
     static const struct { const char *n; uint32_t b; } T[] = {{"UP", 1}, {"LEFT", 2}, {"ZR", 4}, {"X", 8}, {"A", 0x10}, {"Y", 0x20}, {"B", 0x40},
-        {"ZL", 0x80}, {"R", 0x200}, {"PLUS", 0x400}, {"MINUS", 0x1000}, {"L", 0x2000}, {"DOWN", 0x4000}, {"RIGHT", 0x8000}};
+        {"ZL", 0x80}, {"R", 0x200}, {"PLUS", 0x400}, {"MINUS", 0x1000}, {"L", 0x2000}, {"DOWN", 0x4000}, {"RIGHT", 0x8000}, {"L3", 0x10000}, {"R3", 0x20000}};
     for (const auto &t : T) if (!strcmp(t.n, s)) return t.b;
     return 0;
 }
@@ -263,6 +263,8 @@ if (word(e) >> 24 != uint32_t(a)) continue;
                 pthread_mutex_lock(&g_potretLock); const bool beres = g_potret.empty(); pthread_mutex_unlock(&g_potretLock);
                 if (beres) break;
             }
+        } else if (strstr(b, "simpan")) { extern int g_simSimpan; g_simSimpan = 1; ms(300);   // buka layar simpan seperti mesin tik
+        } else if (strstr(b, "isitas")) { extern int g_simIsi; g_simIsi = 1; ms(300);         // tulis isi inventaris ke log
         } else if (strstr(b, "rekam")) { extern int g_simRekam; g_simRekam = 1; ms(300); }
         else if (strstr(b, "dump")) { dump_mem(); host_log("[skrip] dump"); }
         else if (strstr(b, "quit")) { g_done = 1; break; }

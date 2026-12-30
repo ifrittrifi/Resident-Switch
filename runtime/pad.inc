@@ -12,11 +12,18 @@ static void wpad_probe(CpuContext *c) {
     c->gpr[3] = first ? 0 : (uint32_t)-1;                                   // -1 = WPAD_ERR_NO_CONTROLLER
 }
 
+static int g_gulir;     // klik stik sejak terakhir dibaca: R3 maju, L3 mundur (cheat weapon_swap)
 static void kpad_read(CpuContext *c) {
     const uint32_t chan = c->gpr[3], at = c->gpr[4];
     if (chan != 0 || !at || (int32_t)c->gpr[5] < 1) { c->gpr[3] = 0; return; }
     HostPad p;
     host_pad_get(&p);
+    static uint32_t klik;
+    const uint32_t k = p.buttons & (KLIK_L3 | KLIK_R3);
+    if (k & ~klik & KLIK_L3) g_gulir--;
+    if (k & ~klik & KLIK_R3) g_gulir++;
+    klik = k;
+    p.buttons &= 0xFFFFu;          // yang dilihat game hanya tombol Classic
     static uint32_t prev;
     static int calls, logged;
     const uint32_t trig = p.buttons & ~prev, release = prev & ~p.buttons;

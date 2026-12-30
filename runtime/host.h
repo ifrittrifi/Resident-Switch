@@ -26,6 +26,8 @@ void host_audio(const int16_t *lr, int frames);
 int host_audio_level(void);   /* sampel yang masih mengantre untuk diputar */
 
 /* keadaan gamepad sebagai tombol/stik Classic Controller (stik -1..1, atas positif) */
+#define KLIK_L3 0x10000u
+#define KLIK_R3 0x20000u
 typedef struct { uint32_t buttons; float lx, ly, rx, ry; } HostPad;
 void host_pad_get(HostPad *out);
 

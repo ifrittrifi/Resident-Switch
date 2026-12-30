@@ -98,11 +98,12 @@ ASLI(8007D838)
 extern "C" void __wrap_func_8007D838(CpuContext *c) { if (cheat_qte_jawab(c->gpr[4])) c->gpr[3] = 1; else __real_func_8007D838(c); }   // cActionButton::checkButton
 ASLI(8199E638)
 #include "teka_teki.inc"
+#include "tukar_senjata.inc"
 ASLI(8012A46C)
 extern "C" void __wrap_func_8012A46C(CpuContext *c) {
     __real_func_8012A46C(c); cheat_qte_tekan();
 #ifndef __SWITCH__
-    teka_uji(c);
+    teka_uji(c); tukar_sim(c);
 #endif
 }   // PadRead
 // matematika terpanas (matematika.inc)
@@ -128,3 +129,11 @@ extern "C" void __wrap_func_8003E5D0(CpuContext *c) { if (!teka_menu(c)) __real_
 ASLI(8014E4A0)
 extern "C" void __wrap_func_8014E4A0(CpuContext *c) { if (!teka_pilih(c)) __real_func_8014E4A0(c); }    // SceMesGetSelection
 extern "C" void __wrap_func_8199E638(CpuContext *c) { const uint32_t p = c->gpr[3]; __real_func_8199E638(c); teka_geser(c, p); }   // r20e_checkSolved
+
+// cheat weapon_swap (tukar_senjata.inc)
+ASLI(8013ECBC)
+extern "C" void __wrap_func_8013ECBC(CpuContext *c) { tukar_senjata(c); __real_func_8013ECBC(c); }      // pzlPlayer::movePiece
+ASLI(8013EA30)
+extern "C" void __wrap_func_8013EA30(CpuContext *c) { tukar_batal(c); __real_func_8013EA30(c); }        // pzlPlayer::relPiece
+ASLI(8013E990)
+extern "C" void __wrap_func_8013E990(CpuContext *c) { __real_func_8013E990(c); if (c->gpr[3]) g_tukarKeping = 0; }   // pzlPlayer::putPiece
