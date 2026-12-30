@@ -104,3 +104,11 @@ MAT(80182824, "PSVECNormalize", mat_satuan, c->gpr[4], 12)
 MAT(80167D54, "kulit titik", mat_kulit<2>, c->gpr[3], c->gpr[5] * 6)
 MAT(80167DC8, "kulit normal", mat_kulit<1>, c->gpr[3], c->gpr[5] * 3)
 MAT(801B612C, "akar", mat_akar, 0, 0)
+
+// SCGetAspectRatio: layar Switch selalu 16:9 dan perender mengisi seluruh layar. Setelan Wii tidak ada di port, jadi tanpa ini
+// game mengira TV-nya 4:3, menggambar dengan proyeksi 4:3, lalu gambarnya tertarik 1,33x ke samping.
+#ifndef __SWITCH__
+SKIP(801C80F4, "SCGetAspectRatio", c->gpr[3] = getenv("SIM_43") ? 0 : 1)
+#else
+SKIP(801C80F4, "SCGetAspectRatio", c->gpr[3] = 1)
+#endif

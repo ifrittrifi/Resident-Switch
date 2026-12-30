@@ -796,6 +796,15 @@ void terbitkan() {
 }
 #ifndef __SWITCH__
 static void rekam_frame() {
+    std::map<std::string, uint32_t> jenis;      // proyeksi yang dipakai frame ini
+    for (const GxPerintah &d : g_build.perintah) if (d.jenis == GX_GAMBAR) {
+        BlokXf x; memcpy(&x, g_build.reg.data() + d.xf, sizeof x);
+        char s[96];
+        if (x.projz[2] == 0) snprintf(s, sizeof s, "perspektif aspek=%.4f viewport=%.0fx%.0f", x.proj[2] / x.proj[0], x.vp[0] * 2, x.vp[1] * -2);
+        else snprintf(s, sizeof s, "ortografi lebar=%.1f tinggi=%.1f viewport=%.0fx%.0f", 2 / x.proj[0], 2 / x.proj[2], x.vp[0] * 2, x.vp[1] * -2);
+        jenis[s] += d.jumlah;
+    }
+    for (auto &[s, n] : jenis) host_log("[aspek] %s indeks=%u", s.c_str(), n);
     const char *J[] = {"gambar", "salin", "hapus", "tampil"};
     for (size_t i = 0; i < g_build.perintah.size(); i++) {
         const GxPerintah &d = g_build.perintah[i];
@@ -836,6 +845,9 @@ void salin_efb(uint32_t data) {
         if (!alfa_efb) d.bagian |= (d.bagian & 1) << 1;
         d.warna = rgba(ar & 255, gb >> 8 & 255, gb & 255, alfa_efb ? ar >> 8 & 255 : 255);
         d.kedalaman = float(bpreg[0x51] & 0xFFFFFF) / 16777215.0f;
+        // Mode 16:9: game hanya menyalin (dan membersihkan) baris 56-392, padahal tekstur bayangan dibuat di 0,0 256x256.
+        // Sisa alfa frame lama di baris 0-56 lalu menjadi bayangan hitam palsu. Mode 4:3 membersihkan semuanya; samakan.
+        if (xfb && d.asal[1] > 0) { d.asal[3] = int16_t(d.asal[3] + 2 * d.asal[1]); d.asal[1] = 0; }
         if (d.bagian) g_build.perintah.push_back(d);
 #ifndef __SWITCH__
         static const bool rinci = getenv("SIM_EFB"); static std::map<uint64_t, int> pernah;

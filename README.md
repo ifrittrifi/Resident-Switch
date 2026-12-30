@@ -30,6 +30,11 @@ Workflow (semua manual): `translate` (sudah lulus: 38.142 fungsi, 0 opcode tidak
 Buka lewat title takeover (tahan R saat membuka sebuah game), bukan lewat album. `config.ini` dibuat sendiri saat pertama
 dijalankan. Tahan + dan - selama 1 detik untuk keluar. Log: `Resident-Switch.log`.
 
+## Layar lebar
+
+Game selalu mendapat jawaban "TV 16:9" (`SCGetAspectRatio`, 801C80F4). Proyeksinya 4:3 di 448 baris, yang ditampilkan 336 baris
+tengah: 1,3333 / 0,75 = 1,7778, tepat 16:9 tanpa peregangan. `SIM_43=1` di simulasi mengembalikan mode 4:3 untuk pembanding.
+
 ## Cheat (`config.ini`, bagian `[cheat]`, bawaan mati)
 
 | Kunci | Hasil | Uji di simulasi |
