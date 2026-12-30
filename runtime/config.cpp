@@ -22,7 +22,7 @@ static const char kCheat[] =
     "auto_puzzle = false\n"
     "# true / false. Di inventaris, saat senjata atau barang sedang diangkat: ganti menjadi senjata. R3 = berikutnya, L3 = sebelumnya, B = batal\n"
     "weapon_swap = false\n"
-    "# leon / ada / luis / hunk / wesker / krauser. Hanya tubuhnya: gerakan, senjata, dan cutscene tetap milik Leon. Mulai ulang game\n"
+    "# leon / leon2 / leon3 / ada / ada2 / ada3 / ada4 / ashley / ashley2 / ashley3 / luis / hunk / wesker / krauser / police / police2. Hanya tubuhnya: gerakan, senjata, dan cutscene tetap milik Leon. Mulai ulang game\n"
     "character = leon\n";
 
 static bool ya(const char *v) { return !strcmp(v, "1") || !strcmp(v, "true"); }
