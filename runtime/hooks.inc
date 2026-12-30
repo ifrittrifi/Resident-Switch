@@ -154,6 +154,23 @@ ASLI(80066E50)
 extern "C" void __wrap_func_80066E50(CpuContext *c) { if (!karakter()) __real_func_80066E50(c); }   // setHead(0): kepala polos Leon
 ASLI(80067120)
 extern "C" void __wrap_func_80067120(CpuContext *c) { if (!kar_kain(c, true)) __real_func_80067120(c); }   // kain Leon (jaket, rambut): pasang
+ASLI(8012869C)
+extern "C" void __wrap_func_8012869C(CpuContext *c) { const bool ganti = kar_evt_tubuh(c); __real_func_8012869C(c); if (ganti) kar_evt_pasang(c); }   // SetObj18
+ASLI(800F3D94)
+extern "C" void __wrap_func_800F3D94(CpuContext *c) { kar_evt_potongan(c, __real_func_800F3D94); }      // Event::ExePacket_SetPartsSub
+ASLI(8011A628)
+extern "C" void __wrap_func_8011A628(CpuContext *c) { if (g_karTangkap) { g_karTempel[0] = c->gpr[3]; g_karTempel[1] = c->gpr[4]; } __real_func_8011A628(c); }   // cModel::addModel
+ASLI(80119AE4)
+extern "C" void __wrap_func_80119AE4(CpuContext *c) { if (!g_karTangkap || !kar_milik(c->gpr[3])) __real_func_80119AE4(c); }   // cModel::setPartsOffset: letak tulang kepala Leon
+ASLI(801355B4)
+extern "C" void __wrap_func_801355B4(CpuContext *c) {   // PlClothSetLeon
+    if (kar_milik(c->gpr[3])) { for (int i = 0; i < 3; i++) g_karKain[i] = c->gpr[4 + i]; return; }
+    __real_func_801355B4(c);
+}
+ASLI(8013564C)
+extern "C" void __wrap_func_8013564C(CpuContext *c) {   // PlClothMoveLeon
+    if (kar_milik(c->gpr[3])) { kar_evt_tangan(c->gpr[3], kar_jari_ada(karakter())); kar_kain_jalan(c, false, c->gpr[4], c->gpr[5], c->gpr[6]); } else __real_func_8013564C(c);
+}
 ASLI(80067150)
 extern "C" void __wrap_func_80067150(CpuContext *c) {
 #ifndef __SWITCH__

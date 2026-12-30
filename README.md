@@ -51,7 +51,12 @@ inventaris, peta, dan pemutar film (dengan film pola uji buatan sendiri, tanpa s
 
 `character` (`runtime/karakter.inc`) hanya mengganti sumber model di `cPlLeon::setModel`, `setRightHand`, dan `setLeftHand`; `pl_type`
 tetap 0. Mengganti `pl_type` memang membuat macet: `Event::ExeBeginEvt` hanya mendaftarkan model Leon ke cutscene bila `pl_type` 0,
-dan tabel berkas senjata karakter lain hampir kosong. Akibatnya cutscene, potret inventaris, dan suara tetap Leon.
+dan tabel berkas senjata karakter lain hampir kosong. Potret inventaris, nama di layar, suara, dan film `.sfd` tetap Leon.
+
+Cutscene langsung (`Evd/*.evd`) ikut berganti: `SetObj18` (8012869C) diberi tubuh karakter, dan potongan Leon dari `SetPartsSub`
+(800F3D94) tetap dibuat tetapi tidak digambar. Naskah cutscene hanya menggerakkan tulang 0-63, yang nomornya sama di semua karakter
+kecuali HUNK (tanpa jari). Bibir tidak bergerak karena bentuk wajahnya khusus Leon. Dilihat di simulasi: r100s03 untuk semua karakter
+kecuali wesker dan police2, r101s21 (wesker), cutscene mobil r100 (ada, krauser, hunk). Perintah skrip: `evt r100s03`.
 
 | Nilai | Karakter | Nilai | Karakter |
 |---|---|---|---|
