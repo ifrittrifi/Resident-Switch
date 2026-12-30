@@ -72,8 +72,9 @@ Pertarungan jarak dekat: cekikan depan, pegangan belakang (leon, ada3), dua tend
 (Novistador) diuji dengan model pengganti. Perintah skrip: `musuh cekik|belakang|tendang|lutut|penggal|leleh`.
 
 Jurus: Ada, HUNK, Wesker, dan Krauser memakai jurus Mercenaries mereka (`em46`, `em56`, `em66`, butir 0x25 berkas karakter); yang tidak
-punya memakai jurus Leon. Ke musuh berlutut: ada, ada3, hunk, wesker sudah dilihat di simulasi. Berdiri dan semua jurus Krauser: kodenya
-terpasang, belum diuji karena berkasnya belum ada.
+punya data (ashley*, luis, police*, leon2, leon3) memakai jurus Leon. Diuji di simulasi PC (desa r101, Ganado em15): jurus berdiri lewat
+tombol A beserta tulisannya untuk ada, ada2, ada3, ada4, hunk, wesker, krauser; jurus ke musuh berlutut untuk ada, ada3, hunk, wesker; lutut
+Krauser. Jenis musuh lain memakai tabel yang sama tetapi belum diuji satu per satu, dan belum ada uji di Switch.
 
 Panjang rangka disamakan dengan Leon supaya pegangan musuh dan benda pas, pisau digeser ke genggaman, dan kain memakai perhitungan yang sudah ada di `main.dol`.
 Perintah skrip simulasi: `karakter NAMA` dan `senjata ID` (heksadesimal).

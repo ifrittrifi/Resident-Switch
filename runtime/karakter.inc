@@ -309,12 +309,20 @@ static void kar_jurus_gerak(CpuContext *c) {            // MotionSetCore(model, 
     if (pemain ? !kar_jurus_jalan(m) : (t32(m + 0xFC) >> 16) < 0x0212 || (t32(m + 0xFC) >> 16) > 0x0215) return;
     if (pemain && g_gerak25 && c->gpr[5] == lb + t32(lb + 0x25 * 4)) { c->gpr[5] = g_gerak25; return; }
     if (!(arsip & 0x80000000u)) return;
-    for (size_t i = 0; i < sizeof kGerak; i++) {
-        if (!g_gerak[i]) continue;
-        const uint32_t a = arsip + t32(arsip + (0x200u + kGerak[i]) * 4);
-        if (c->gpr[5] == a) c->gpr[5] = g_gerak[i];
-        if (c->gpr[6] == a) c->gpr[6] = g_gerak[i];
+    // Di berkas musuh biasa butir 0x2B4-0x2BB menunjuk satu gerakan kosong yang sama, jadi butirnya ditentukan dari rutin yang berjalan
+    uint32_t satu = 0, dua = 0;
+    if (pemain) {
+        const uint32_t f = t32(kFungsiPemain + 16);
+        for (const JurusTetap &j : kJurus) if (f == j.tendang || f == j.dua) { satu = 0x29D; dua = 0x29E; } else if (f == j.lutut || f == j.tapak) satu = 0x2B4; else if (f == j.leher) satu = 0x2B9;
+    } else switch (MemoryInline::Read8Slow(m + 0xFD)) {
+        case 0x12: satu = MemoryInline::Read8Slow(m + 0xFE) == 0 ? 0x2B5 : 0x2B6; break;
+        case 0x13: case 0x14: satu = 0x2B7; dua = 0x2B8; break;
+        case 0x15: satu = 0x2BA; dua = 0x2BB; break;
     }
+    auto ganti = [&](int r, uint32_t butir) {
+        if (butir && kar_gerak(butir) && c->gpr[r] == arsip + t32(arsip + butir * 4)) c->gpr[r] = kar_gerak(butir);
+    };
+    ganti(5, satu); ganti(6, dua);
 }
 
 // ---- adegan mati: kepala terpenggal (gergaji, sabit, gigitan) atau meleleh (Novistador) ----
@@ -453,9 +461,11 @@ static void kar_sim_evt(CpuContext *c) {
     std::fseek(f, 0, SEEK_SET); const size_t b = std::fread(mtulis(a, n), 1, n, f); std::fclose(f);
     host_log("[skrip] cutscene %zu byte: %u", b, panggil(c, func_800F7430, 0x8032F83Cu, a, 0));
 }
-// g_simMusuh: perintah skrip "musuh cekik|belakang|tendang|lutut|penggal|leleh": Ganado terdekat (em15, desa r101) didatangkan ke pemain lalu rutinnya dijalankan
-extern "C" void func_81C7635C(CpuContext *); extern "C" void func_81C7645C(CpuContext *); extern "C" void func_81C7C204(CpuContext *);
+// g_simMusuh: perintah skrip "musuh cekik|belakang|tendang|lutut|dekat|tombol|penggal|leleh": Ganado terdekat (em15, desa r101) didatangkan ke pemain lalu rutinnya dijalankan
+extern "C" void func_81C7635C(CpuContext *); extern "C" void func_81C7645C(CpuContext *); extern "C" void func_81C7C204(CpuContext *); extern "C" void func_81C77120(CpuContext *); extern "C" void func_81C75E50(CpuContext *);
 static void kar_sim_musuh(CpuContext *c) {
+    static uint32_t tombol; static int sisa;             // "musuh tombol": tawaran tendang ditampilkan terus, lalu ditekan lewat tombol A
+    if (sisa > 0) { sisa--; if (kar_jurus_jalan(c->gpr[3])) sisa = 0; else panggil(c, func_81C75E50, tombol); }
     if (!g_simMusuh[0]) return;
     const std::string apa = g_simMusuh; g_simMusuh[0] = 0;
     const uint32_t pl = c->gpr[3];
@@ -477,12 +487,14 @@ static void kar_sim_musuh(CpuContext *c) {
     }
     if (apa == "penggal") { panggil(c, func_81C7C204, 0); return; }
     if (!em) return;
-    const float a = tf(pl + 0xA4), arah = apa == "belakang" ? -1.0f : 1.0f, jarak = apa == "tendang" || apa == "lutut" ? 900.0f : 470.0f;
+    const float a = tf(pl + 0xA4), arah = apa == "belakang" ? -1.0f : 1.0f, jarak = apa != "cekik" && apa != "belakang" ? 900.0f : 470.0f;
     const float x = tf(pl + 0x94) + std::sin(a) * jarak * arah, z = tf(pl + 0x9C) + std::cos(a) * jarak * arah;
     for (uint32_t o : {0x94u, 0x110u}) { tsf(em + o, x); tsf(em + o + 4, tf(pl + 0x98)); tsf(em + o + 8, z); }
     tsf(em + 0xA4, apa == "belakang" ? a : a + 3.1415926f);
     if (apa == "cekik") MemoryInline::Write32Slow(em + 0xFC, 0x01340000);
     else if (apa == "belakang") MemoryInline::Write32Slow(em + 0xFC, 0x01370000);
+    else if (apa == "dekat") panggil(c, func_81C77120, em);
+    else if (apa == "tombol") { tombol = em; sisa = 150; MemoryInline::Write32Slow(em + 0xFC, 0x02020000); }
     else panggil(c, apa == "tendang" ? func_81C7635C : func_81C7645C, em);
 }
 static void kar_sim(CpuContext *c) {
