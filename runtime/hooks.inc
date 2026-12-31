@@ -219,9 +219,43 @@ extern "C" void __wrap_func_801159B0(CpuContext *c) {
     }
     __real_func_801159B0(c);
 }
-// GXPeekZ membaca kedalaman langsung dari EFB (0xC8000000); hanya untuk silau matahari dan lampu. Belum didukung: dianggap tertutup.
+// GXPeekZ membaca kedalaman satu piksel langsung dari EFB (0xC8000000). Dipakai empat efek untuk tahu apakah sumber cahaya
+// terhalang: silau matahari (800CF354), lampu (800E1324), 800D6158, dan jejak cahaya (800CD4B0). Di Wii game menunggu GPU; di sini
+// titiknya dititipkan ke urutan perintah dan jawabannya diambil dari frame yang sudah selesai, jadi tidak ada yang menunggu.
+// Tiap titik dikenali dari benda dan nomor titiknya, bukan letaknya, supaya tetap cocok saat kamera bergerak. Lampu yang berkedip
+// (ranjau) dibuat baru tiap kedip dan hanya hidup 5 frame: jawabannya diwarisi dari titik lain yang belum lama ada di dekatnya.
+// Tanpa itu pun dianggap terlihat sampai GPU menjawab; benda yang terhalang langsung dipadamkan game begitu jawabannya datang.
 ASLI(801A2A0C)
-extern "C" void __wrap_func_801A2A0C(CpuContext *c) { MemoryInline::Write32Slow(c->gpr[5], 0); }
+extern "C" void __wrap_func_801A2A0C(CpuContext *c) {
+    struct Titik { uint32_t kunci; uint64_t dipakai; int x, y; };
+    constexpr uint32_t BELUM = ~0u;
+    static Titik t[GX_INTIP_MAKS];
+    const bool jejak = c->lr == 0x800CD630u;
+    const uint32_t kunci = (c->lr == 0x800E149Cu ? c->gpr[31] : jejak ? c->gpr[29] : c->gpr[26]) ^ (jejak ? 63 : c->gpr[25] & 63) << 24;
+    const int x = int(c->gpr[3] & 0x3FF), y = int(c->gpr[4] & 0x3FF);
+    const uint32_t awal = (kunci * 0x9E3779B1u) >> 24;
+    uint32_t no = awal; bool ada = false;
+    for (uint32_t i = 0; i < 24 && !ada; i++) {
+        const uint32_t k = (awal + i) % GX_INTIP_MAKS;
+        if (t[k].kunci == kunci) { no = k; ada = true; }
+        else if (t[k].dipakai < t[no].dipakai) no = k;
+    }
+    if (!ada || g_retrace - t[no].dipakai > 20) {       // benda baru, atau alamatnya dipakai lagi oleh benda lain
+        uint32_t z = BELUM; int dekat = 25;
+        for (uint32_t k = 0; k < GX_INTIP_MAKS; k++) {
+            const int d = std::abs(t[k].x - x) + std::abs(t[k].y - y);
+            const uint32_t v = __atomic_load_n(&g_intip[k], __ATOMIC_RELAXED);
+            if (d < dekat && t[k].kunci && v != BELUM && g_retrace - t[k].dipakai <= 180) { dekat = d; z = v; }
+        }
+        t[no].kunci = kunci;
+        __atomic_store_n(&g_intip[no], z, __ATOMIC_RELAXED);
+    }
+    t[no].dipakai = g_retrace; t[no].x = x; t[no].y = y;
+    gx_tulis(uint8_t(0x61)); gx_tulis(uint32_t(__builtin_bswap32(0x7A000000u | no)));
+    gx_tulis(uint8_t(0x61)); gx_tulis(uint32_t(__builtin_bswap32(0x7B000000u | uint32_t(x) | uint32_t(y) << 10)));
+    const uint32_t z = __atomic_load_n(&g_intip[no], __ATOMIC_RELAXED);
+    MemoryInline::Write32Slow(c->gpr[5], z == BELUM ? 0xFFFFFFu : z);
+}
 ASLI(80067150)
 extern "C" void __wrap_func_80067150(CpuContext *c) {
 #ifndef __SWITCH__

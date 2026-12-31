@@ -20,13 +20,14 @@
     X(vkBindBufferMemory) X(vkMapMemory) X(vkCreateRenderPass) X(vkCreateFramebuffer) X(vkDestroyFramebuffer) X(vkCreateShaderModule) \
     X(vkCreateDescriptorSetLayout) X(vkCreatePipelineLayout) X(vkCreateGraphicsPipelines) X(vkCreateDescriptorPool) \
     X(vkResetDescriptorPool) X(vkAllocateDescriptorSets) X(vkUpdateDescriptorSets) X(vkCreateSampler) X(vkCmdPipelineBarrier) \
-    X(vkCmdCopyBufferToImage) X(vkCmdBeginRenderPass) X(vkCmdEndRenderPass) X(vkCmdBindPipeline) X(vkCmdBindDescriptorSets) \
+    X(vkCmdCopyBufferToImage) X(vkCmdCopyImageToBuffer) X(vkCmdBeginRenderPass) X(vkCmdEndRenderPass) X(vkCmdBindPipeline) X(vkCmdBindDescriptorSets) \
     X(vkCmdBindVertexBuffers) X(vkCmdBindIndexBuffer) X(vkCmdSetViewport) X(vkCmdSetScissor) X(vkCmdSetBlendConstants) X(vkCmdDraw) X(vkCmdDrawIndexed) \
     X(vkCmdBlitImage) X(vkCmdClearColorImage) X(vkCmdClearDepthStencilImage) X(vkCmdClearAttachments) X(vkCmdPushConstants) \
     X(vkCreatePipelineCache) X(vkGetPipelineCacheData) X(vkDestroyShaderModule) \
     X(vkCreateQueryPool) X(vkCmdResetQueryPool) X(vkCmdWriteTimestamp) X(vkGetQueryPoolResults) X(vkCmdBeginQuery) X(vkCmdEndQuery)
 
 uint32_t g_gpuPuncak;
+uint32_t g_intip[GX_INTIP_MAKS];
 namespace {
 #define DECL(n) PFN_##n n##_;
 FUNCS(DECL)
@@ -83,7 +84,7 @@ bool dari_efb;
 std::vector<GxPerintah> tunda;
 struct Sampah { Image img; VkFramebuffer fb; uint64_t sejak; };
 std::vector<Sampah> sampah;                 // dibuang setelah GPU pasti selesai memakainya
-struct Slot { Buffer vertex, indeks, reg, staging; } slots[GPU_SLOTS];
+struct Slot { Buffer vertex, indeks, reg, staging, intip; uint32_t nintip; uint8_t nomor_intip[GX_INTIP_MAKS]; } slots[GPU_SLOTS];
 uint64_t tick;
 bool efb_siap, have_image;
 
@@ -438,6 +439,40 @@ bool salin(VkCommandBuffer cmd, unsigned slot, Salinan &s, bool xfb, const GxPer
     return true;
 }
 
+// Kedalaman titik yang diintip game (silau matahari dan lampu). Disalin sekaligus di jeda pass berikutnya, jadi tidak menambah
+// jeda; hasilnya dibaca saat slot ini dipakai lagi (GPU pasti selesai). Game tidak pernah menunggu GPU.
+void salin_intip(VkCommandBuffer cmd, unsigned slot, std::vector<const GxPerintah *> &titik) {
+    Slot &sl = slots[slot];
+    static VkBufferImageCopy rg[GX_INTIP_MAKS];
+    uint32_t n = 0;
+    if (!titik.empty() && grow(sl.intip, GX_INTIP_MAKS * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT))
+        for (const GxPerintah *p : titik) {
+            if (sl.nintip >= GX_INTIP_MAKS) break;
+            VkBufferImageCopy &r = rg[n++];
+            r = {};
+            r.bufferOffset = 4 * sl.nintip;
+            r.imageSubresource = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1};
+            r.imageOffset = {p->asal[0] * skala, p->asal[1] * skala, 0};
+            r.imageExtent = {1, 1, 1};
+            sl.nomor_intip[sl.nintip++] = uint8_t(p->kunci);
+        }
+    titik.clear();
+    if (!n) return;
+    barrier(cmd, depth.image, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_DEPTH_BIT);
+    vkCmdCopyImageToBuffer_(cmd, depth.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, sl.intip.buf, n, rg);
+    barrier(cmd, depth.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_DEPTH_BIT);
+    VkMemoryBarrier mb{VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_HOST_READ_BIT};
+    vkCmdPipelineBarrier_(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
+}
+void baca_intip(Slot &sl) {
+    for (uint32_t i = 0; i < sl.nintip; i++) {
+        float z;
+        memcpy(&z, sl.intip.map + 4 * i, 4);
+        __atomic_store_n(&g_intip[sl.nomor_intip[i]], uint32_t(std::clamp(z, 0.0f, 1.0f) * 16777215.0f), __ATOMIC_RELAXED);
+    }
+    sl.nintip = 0;
+}
+
 // Rincian waktu GPU per jenis gambar untuk frame terberat; padat = menulis kedalaman (hanya bila config.ini: profil = 1).
 enum { K_PADAT, K_ALFA, K_ADITIF, K_LAIN, K_SALIN, K_N };
 struct Rinci {
@@ -543,7 +578,9 @@ bool draw(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
         terpasang = VK_NULL_HANDLE;
         lalu = nullptr;
     };
-    auto tutup = [&] { rinci.tutup(cmd, slot); if (dalam_pass) vkCmdEndRenderPass_(cmd); dalam_pass = false; };
+    static std::vector<const GxPerintah *> titik;
+    titik.clear();
+    auto tutup = [&] { rinci.tutup(cmd, slot); if (dalam_pass) vkCmdEndRenderPass_(cmd); dalam_pass = false; if (!titik.empty()) salin_intip(cmd, slot, titik); };
     size_t akhir = f.perintah.size();
     while (akhir && f.perintah[akhir - 1].jenis == GX_HAPUS) akhir--;
     const bool ekor = akhir && f.perintah[akhir - 1].jenis == GX_TAMPIL;     // tampil, lalu paling banyak penghapusan
@@ -566,6 +603,8 @@ bool draw(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
             dari_efb = false;
             continue;
         }
+        if (p.jenis == GX_INTIP) { titik.push_back(&p); continue; }
+        if (p.jenis == GX_HAPUS && (p.bagian & 4) && !titik.empty()) tutup();   // kedalamannya akan hilang
         if (!dalam_pass) rinci.tutup(cmd, slot);
         buka();
         if (p.jenis == GX_HAPUS) {
@@ -690,7 +729,7 @@ bool gpu_init(const GpuDevice &d, int n, const char *folder_shader, bool rincian
                     VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
                     VK_IMAGE_ASPECT_COLOR_BIT) ||
         !make_image(depth, W, H, 1, VK_FORMAT_D32_SFLOAT,
-                    VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_IMAGE_ASPECT_DEPTH_BIT) ||
+                    VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_DEPTH_BIT) ||
         !make_pass(pass_efb, true, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) ||
         !make_pass(pass_salin, false, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) ||
         !make_pass(pass_layar, false, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)) return false;
@@ -858,6 +897,7 @@ bool gpu_record(VkCommandBuffer cmd, unsigned slot, VkImage target, VkExtent2D e
     if (!ready || slot >= GPU_SLOTS) return false;
     tick++;
     kosongkan_sampah();
+    baca_intip(slots[slot]);
     if (waktu) {
         if (waktu_ada[slot]) {
             uint64_t t[2];

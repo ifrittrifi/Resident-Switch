@@ -306,6 +306,25 @@ bool post_identitas(uint32_t ntex) {
     }
     return true;
 }
+// Fitur GX yang belum ditiru: dicatat sekali supaya ketahuan bila game ternyata memakainya
+void catat_langka(uint32_t ntahap, uint32_t ntex) {
+    static uint32_t sudah;
+    if (sudah == 0xFF) return;
+    uint32_t b = 0;
+    if ((bpreg[0xF1] >> 21 & 7) && (bpreg[0xE8] >> 10 & 1)) b |= 1;
+    if (bpreg[0xF5] >> 2 & 3) b |= 2;
+    if (!(bpreg[0x41] & 1) && !(bpreg[0x41] >> 11 & 1) && (bpreg[0x41] & 2) && (bpreg[0x41] >> 12 & 15) != 3 && (bpreg[0x41] >> 12 & 15) != 5) b |= 4;
+    for (uint32_t s = 0; s < ntahap; s++) {
+        const uint32_t k = (bpreg[0x28 + s / 2] >> (s & 1 ? 12 : 0)) >> 7 & 7;
+        if (k == 5 || k == 6) b |= 8;
+        if ((bpreg[0] >> 16 & 7) && (bpreg[0x10 + s] >> 7 & 3)) b |= 8;
+    }
+    for (uint32_t i = 0; i < ntex; i++) if ((xf[0x1040 + i] >> 4 & 7) == 1) b |= 16;
+    if (!(b & ~sudah)) return;
+    static const char *nama[5] = {"kabut melebar", "tekstur kedalaman", "operasi logika", "alfa gelombang", "relief"};
+    for (int i = 0; i < 5; i++) if ((b & ~sudah) >> i & 1) host_log("[gx] fitur belum didukung dipakai: %s (E8=%06X F5=%06X 41=%06X)", nama[i], bpreg[0xE8], bpreg[0xF5], bpreg[0x41]);
+    sudah |= b;
+}
 void susun_pipa(GxPipe &p, uint32_t vfmt, uint32_t stride) {
     memset(&p, 0, sizeof p);
     const uint32_t gm = bpreg[0], nkanal = std::min(xf[0x1009] & 3, 2u), ntex = std::min(xf[0x103F] & 15, 8u);
@@ -324,6 +343,7 @@ void susun_pipa(GxPipe &p, uint32_t vfmt, uint32_t stride) {
     p.spek[23] = vfmt;
     const uint32_t ntahap = ((gm >> 10) & 15) + 1, nind = std::min((gm >> 16) & 7, 4u);
     spek_f(p, 32) = ntahap;
+    catat_langka(ntahap, ntex);
     for (uint32_t s = 0; s < ntahap; s++) {
         spek_f(p, 33 + s) = bpreg[0xC0 + 2 * s];
         spek_f(p, 49 + s) = bpreg[0xC1 + 2 * s];
@@ -805,7 +825,7 @@ static void rekam_frame() {
         jenis[s] += d.jumlah;
     }
     for (auto &[s, n] : jenis) host_log("[aspek] %s indeks=%u", s.c_str(), n);
-    const char *J[] = {"gambar", "salin", "hapus", "tampil"};
+    const char *J[] = {"gambar", "salin", "hapus", "tampil", "intip"};
     for (size_t i = 0; i < g_build.perintah.size(); i++) {
         const GxPerintah &d = g_build.perintah[i];
         if (d.jenis == GX_GAMBAR) {
@@ -859,6 +879,14 @@ void salin_efb(uint32_t data) {
     if (xfb && g_simRekam) { rekam_frame(); g_simRekam = 0; }
 #endif
     if (xfb) terbitkan();
+}
+// GXPeekZ: titiknya ikut di urutan perintah, jadi yang terbaca adalah kedalaman tepat pada saat game memintanya
+void intip(uint32_t nomor, uint32_t x, uint32_t y) {
+    if (nomor >= GX_INTIP_MAKS || x >= uint32_t(GX_WIDTH) || y >= uint32_t(GX_HEIGHT)) return;
+    putus();
+    GxPerintah d{};
+    d.jenis = GX_INTIP; d.kunci = nomor; d.asal[0] = int16_t(x); d.asal[1] = int16_t(y);
+    g_build.perintah.push_back(d);
 }
 void draw_reset() {
     memset(xf, 0, sizeof xf); memset(tevraw, 0, sizeof tevraw); memset(tlut, 0, sizeof tlut);

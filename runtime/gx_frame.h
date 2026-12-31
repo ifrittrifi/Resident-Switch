@@ -40,7 +40,7 @@ struct GxBind {
     uint32_t salinan = 0;           // != 0: hasil salinan EFB dengan kunci ini
     uint32_t sampler = 0;           // bit 0-1 ulang s, 2-3 ulang t, 4 mag, 5 min, 6-7 mip, 8-15 lod min, 16-23 lod maks, 24-31 bias
 };
-enum GxJenis : uint8_t { GX_GAMBAR, GX_SALIN, GX_HAPUS, GX_TAMPIL };
+enum GxJenis : uint8_t { GX_GAMBAR, GX_SALIN, GX_HAPUS, GX_TAMPIL, GX_INTIP };   // INTIP: baca kedalaman satu piksel (asal[0], asal[1]) ke nomor `kunci`
 struct GxPerintah {
     GxJenis jenis;
     // GX_GAMBAR

@@ -198,6 +198,7 @@ void sim_ganti(const char *path, FILE *f, uint64_t at, uint8_t *buf, uint32_t n)
 void profil_mulai(); void profil_tulis();   // profil_sim.cpp
 // ---- skrip tombol ----
 static volatile uint32_t g_tombol;
+static volatile bool g_simLukis;
 static volatile float g_stik[2], g_kanan[2];
 static pthread_mutex_t g_potretLock = PTHREAD_MUTEX_INITIALIZER;
 static std::string g_potret;        // nama berkas yang diminta
@@ -267,6 +268,7 @@ if (word(e) >> 24 != uint32_t(a)) continue;
         } else if (sscanf(b, " evt %23s", w) == 1) { extern char g_simEvt[24]; snprintf(g_simEvt, 24, "%s", w); ms(200);
         } else if (sscanf(b, " musuh %23s", w) == 1) { extern char g_simMusuh[24]; snprintf(g_simMusuh, 24, "%s", w); ms(150);
         } else if (sscanf(b, " karakter %23s", w) == 1) { extern char g_simKarakter[24]; snprintf(g_simKarakter, 24, "%s", w); ms(600);
+        } else if (strstr(b, "lukis")) { g_simLukis = !strstr(b, "mati");   // "lukis" / "lukis mati": gambar semua frame, bukan hanya yang dipotret
         } else if (strstr(b, "simpan")) { extern int g_simSimpan; g_simSimpan = 1; ms(300);   // buka layar simpan seperti mesin tik
         } else if (strstr(b, "isitas")) { extern int g_simIsi; g_simIsi = 1; ms(300);         // tulis isi inventaris ke log
         } else if (strstr(b, "rekam")) { extern int g_simRekam; g_simRekam = 1; ms(300); }
@@ -341,8 +343,8 @@ int main(int argc, char **argv) {
         if (gambar) { gpu_catat_shader(fr); if (frame % 300 == 0) gpu_simpan_shader(); }
         pthread_mutex_lock(&g_potretLock); const std::string nama = g_potret; pthread_mutex_unlock(&g_potretLock);
         // hanya melukis menjelang potret: 12 frame dulu agar salinan EFB terisi
-        if (nama.empty()) { sisa = 0; if (!getenv("SIM_LUKIS")) continue; }
-        else if (!sisa) sisa = 13;
+        if (nama.empty()) { sisa = 0; if (!getenv("SIM_LUKIS") && !g_simLukis) continue; }
+        else if (!sisa) sisa = g_simLukis ? 1 : 13;
         const bool ambil = !nama.empty() && --sisa == 0;
         dilukis++;
         const bool ok = gambar && layar_gambar(&fr, ambil ? bas_path(nama.c_str()).c_str() : nullptr);

@@ -82,10 +82,14 @@ struct Lonjak { uint64_t mulai, urai, tekstur, model, tunggu_game; uint32_t n_te
 #include "gx_tex.inc"
 #include "gx_draw.inc"
 
+static uint32_t g_nomorIntip;
 void bp(uint32_t v) {
     uint32_t reg = v >> 24, data = v & 0xFFFFFF;
     st.bp_loads++;
     if (reg == 0xFE) { bp_mask = data; return; }
+    // 0x7A dan 0x7B tidak ada di GX: titipan hook GXPeekZ (hooks.inc), nomor lalu piksel
+    if (reg == 0x7A) { g_nomorIntip = data; return; }
+    if (reg == 0x7B) { intip(g_nomorIntip, data & 0x3FF, data >> 10 & 0x3FF); return; }
     data = (bpreg[reg] & ~bp_mask) | (data & bp_mask);
     bp_mask = 0xFFFFFF;
     if ((reg & 0xF8) == 0xE0) { bpreg[reg] = data; tev_register(reg & 7, data); return; }   // warna dan konstanta berbagi alamat

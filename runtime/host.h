@@ -7,6 +7,9 @@ extern "C" {
 void host_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 /* Menghentikan thread guest setelah kesalahan fatal; tidak pernah kembali. */
 void host_guest_halt(void) __attribute__((noreturn));
+/* GXPeekZ: kedalaman (24 bit) piksel yang diintip dengan nomor ini, dari frame terakhir yang selesai di GPU (tertinggal 2-3 frame) */
+#define GX_INTIP_MAKS 256
+extern uint32_t g_intip[GX_INTIP_MAKS];
 const uint8_t *guest_ptr(uint32_t addr, uint32_t len);   /* NULL bila di luar RAM */
 extern const uint32_t guest_mem1_n;                      /* panjang wilayah mulai 0x80000000: MEM1, modul REL, ruang karakter */
 int guest_load_dol(const char *path);
