@@ -57,7 +57,7 @@ simpan, mulai ulang, dan Load (Krauser, Leon). Belum dicoba: Switch, Mercenaries
 
 `character` (`runtime/karakter.inc`) hanya mengganti sumber model di `cPlLeon::setModel`, `setRightHand`, dan `setLeftHand`; `pl_type`
 tetap 0. Mengganti `pl_type` memang membuat macet: `Event::ExeBeginEvt` hanya mendaftarkan model Leon ke cutscene bila `pl_type` 0,
-dan tabel berkas senjata karakter lain hampir kosong. Potret inventaris, nama di layar, suara, dan film `.sfd` tetap Leon.
+dan tabel berkas senjata karakter lain hampir kosong. Tubuh di layar inventaris dan radio ikut karakter (`kar_layar`); nama di layar, teks radio, suara, dan film `.sfd` tetap Leon, dan bibir diam saat berbicara di radio maupun cutscene.
 
 Cutscene langsung (`Evd/*.evd`) ikut berganti: `SetObj18` (8012869C) diberi tubuh karakter, dan potongan Leon dari `SetPartsSub`
 (800F3D94) tetap dibuat tetapi tidak digambar. Naskah cutscene hanya menggerakkan tulang 0-63, yang nomornya sama di semua karakter
@@ -82,7 +82,7 @@ punya data (ashley*, luis, police*, leon2, leon3) memakai jurus Leon. Diuji di s
 tombol A beserta tulisannya untuk ada, ada2, ada3, ada4, hunk, wesker, krauser; jurus ke musuh berlutut untuk ada, ada3, hunk, wesker; lutut
 Krauser. Jenis musuh lain memakai tabel yang sama tetapi belum diuji satu per satu, dan belum ada uji di Switch.
 
-Panjang rangka disamakan dengan Leon supaya pegangan musuh dan benda pas, kecuali Ada: tingginya asli dan lengan musuh yang digeser ke lehernya (`kar_cekik`), pisau digeser ke genggaman, dan kain memakai perhitungan yang sudah ada di `main.dol`.
+Rangka semua karakter memakai ukuran aslinya (hanya Ada dan Ashley yang berbeda dari Leon); lengan musuh yang digeser ke lehernya (`kar_cekik`), pinggul Ashley diturunkan 32 mm supaya kakinya menapak (`kar_turun`), bola mata tidak dipindah ke letak mata Leon (`kar_mata`), gambar wajah polisi diambil dari cutscene r100 (`kar_wajah`), pisau digeser ke genggaman, dan kain memakai perhitungan yang sudah ada di `main.dol`.
 Perintah skrip simulasi: `karakter NAMA` dan `senjata ID` (heksadesimal).
 
 `auto_puzzle` (`runtime/teka_teki.inc`): lambang pintu r105, simbol r108/r118, lampu gereja r117, panel lukisan r209, lukisan geser

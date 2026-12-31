@@ -188,7 +188,7 @@ extern "C" void __wrap_func_80066E50(CpuContext *c) { if (!karakter()) __real_fu
 ASLI(80066F08)
 extern "C" void __wrap_func_80066F08(CpuContext *c) { if (!karakter()) __real_func_80066F08(c); else kar_kepala(c, c->gpr[4], c->gpr[5]); }   // setHead(bin, tpl): meleleh
 ASLI(80119884)
-extern "C" void __wrap_func_80119884(CpuContext *c) { if (kar_kepala_putus(c)) __real_func_80119884(c); }   // cModel::modelInit
+extern "C" void __wrap_func_80119884(CpuContext *c) { if (g_layar.aktif) kar_layar_badan(c); if (kar_kepala_putus(c)) __real_func_80119884(c); }   // cModel::modelInit
 ASLI(80067120)
 extern "C" void __wrap_func_80067120(CpuContext *c) { if (!kar_kain(c, true)) __real_func_80067120(c); }   // kain Leon (jaket, rambut): pasang
 ASLI(80137230)
@@ -320,4 +320,21 @@ extern "C" void __wrap_func_800F816C(CpuContext *c) {   // EventMgr::EvtSndStrPl
     sinkron_mulai();
 }
 ASLI(8011A158)
-extern "C" void __wrap_func_8011A158(CpuContext *c) { kar_cekik_matriks(c, __real_func_8011A158); }     // cModel::partsWorldCalc: lengan musuh yang memegang Ada
+extern "C" void __wrap_func_8011A158(CpuContext *c) { kar_matriks(c, __real_func_8011A158); }     // cModel::partsWorldCalc: pinggul karakter dan lengan musuh yang memegangnya
+// tubuh pemain di layar inventaris dan radio (karakter.inc, kar_layar)
+ASLI(818274D8)
+extern "C" void __wrap_func_818274D8(CpuContext *c) { kar_layar(c, __real_func_818274D8, false); }     // leonModelInit
+ASLI(818239C4)
+extern "C" void __wrap_func_818239C4(CpuContext *c) { kar_layar(c, __real_func_818239C4, true); }     // tel00ModelInit
+ASLI(8011B624)
+extern "C" void __wrap_func_8011B624(CpuContext *c) {   // ModInfoMgr.create
+    if (!g_layar.aktif || !g_layar.model) { __real_func_8011B624(c); return; }
+#ifndef __SWITCH__
+    const uint32_t bin = c->gpr[4], tpl = c->gpr[5]; int nb = -1, nt = -1;
+    for (int i = 4; i < 0x85; i++) { if (g_layar.leon + t32(g_layar.leon + i * 4) == bin) nb = i; if (g_layar.leon + t32(g_layar.leon + i * 4) == tpl) nt = i; }
+    host_log("[layar] potongan bin %d tpl %d (%08X) tulang pertama %d", nb, nt, bin, MemoryInline::Read8Slow(bin + (t32(bin) & 0xFFFFFF)));
+#endif
+    const bool tutup = kar_layar_potong(c);
+    __real_func_8011B624(c);
+    if (tutup && c->gpr[3] && g_layar.n < 12) g_layar.sembunyi[g_layar.n++] = c->gpr[3];
+}

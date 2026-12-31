@@ -36,8 +36,8 @@ static const Karakter kKarakterDaftar[] = {
     {"krauser", "/Em/pl0a.das", {{4, 5, 'B'}, {6, 7, 'W'}, {8, 9, '+'}, {0x0E, 0x0F, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 4, 0x0B, 0x0C, 7},
     {"leon2", "/Em/pl08.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0, 0x0B, 0x0C, 7},
     {"leon3", "/Em/pl09.das", {{4, 5, 'B'}, {10, 5, '+'}, {8, 7, 'W'}, {6, 7, 'K'}, {9, 7, 'R'}, {0x10, 5, '+'}}, 0x11, 0x12, 0, 0, {}, KAIN_DIAM, 0, 0, 0, 0x0B, 0x0C, 7},
-    {"police", "/Em/pl07.das", {{4, 6, 'B'}, {5, 6, 'W'}}, 0, 0, 0, 0, {}, KAIN_DIAM, 0, 34},
-    {"police2", "/Em/pl07.das", {{7, 9, 'B'}, {8, 9, 'W'}}, 0, 0, 0, 0, {}, KAIN_DIAM, 0, 34},
+    {"police", "/Em/pl07.das", {{4, 6, 'B'}, {5, 2, 'W'}}, 0, 0, 0, 0, {}, KAIN_DIAM, 0, 34},
+    {"police2", "/Em/pl07.das", {{7, 9, 'B'}, {8, 2, 'W'}}, 0, 0, 0, 0, {}, KAIN_DIAM, 0, 34},
 #ifndef __SWITCH__
     {"x12", "/Em/pl12.das", {{4, 5, 'B'}}, 0},
 #endif
@@ -54,6 +54,27 @@ static uint32_t kar_isi(uint32_t n) { const uint32_t o = t32(kKarakter + n * 4);
 // ruang sisa sesudah berkas karakter: 256 byte untuk daftar gambar, lalu salinan pisau
 static uint32_t g_karSisa;
 static void kar_jurus_muat(const Karakter *k);
+// berkas polisi tidak memuat gambar wajahnya; gambar itu ada di cutscene r100 (ev0701.tpl dan ev0701a.tpl). Disalin ke ujung berkas
+// karakter dan dicatat sebagai isi nomor 2, yang kosong di semua berkas. Mengembalikan panjang tambahannya.
+static uint32_t kar_wajah(const char *evd, uint32_t letak, uint32_t n) {
+    FILE *f = std::fopen((g_gameDir + "/Evd/" + evd).c_str(), "rb");
+    uint8_t h[0x400]; uint32_t ujung = 0;
+    if (f && !std::fseek(f, letak, SEEK_SET) && std::fread(h, 1, sizeof h, f) == sizeof h && mbe(h) == 0x20AF30 && mbe(h + 4) <= 16)
+        for (uint32_t i = 0; i < mbe(h + 4); i++) {
+            const uint32_t a = mbe(h + 8) + i * 8, g = a + 4 <= sizeof h ? mbe(h + a) : sizeof h;
+            if (g + 12 > sizeof h) { ujung = 0; break; }
+            const uint32_t luas = (mbe(h + g) >> 16) * (mbe(h + g) & 0xFFFF), jenis = mbe(h + g + 4);
+            ujung = std::max(ujung, mbe(h + g + 8) + luas * (jenis == 14 || jenis == 0 ? 1 : 4) / (jenis == 14 || jenis == 0 ? 2 : 1));
+        }
+    n = (n + 31) & ~31u;
+    uint8_t *p = ujung && ujung < 0x80000 && n + ujung + 0x2000 <= kKarakterMaks ? mtulis(kKarakter + n, ujung) : nullptr;
+    const bool ok = p && !std::fseek(f, letak, SEEK_SET) && std::fread(p, 1, ujung, f) == ujung;
+    if (ok) { uint8_t *t = p + mbe(p + 8) + (mbe(p + 4) - 3) * 8; std::rotate(t, t + 8, t + 24); }    // cutscene: wajah, rambut, tembus rambut; model ini: wajah terakhir
+    if (f) std::fclose(f);
+    host_log("[karakter] gambar wajah dari %s: %u byte", evd, ok ? ujung : 0);
+    MemoryInline::Write32Slow(kKarakter + 8, ok ? n : t32(kKarakter + (letak == 0x1B3C0 ? 6 : 9) * 4));
+    return ok ? n + ujung : 0;
+}
 static const Karakter *kar_muat(const char *nama) {
     const Karakter *k = nullptr;
     for (const Karakter &x : kKarakterDaftar) if (!strcasecmp(nama, x.nama)) k = &x;
@@ -63,7 +84,10 @@ static const Karakter *kar_muat(const char *nama) {
     if (f && std::fread(h, 1, sizeof h, f) == sizeof h) n = mbe(h + 0x24);
     uint8_t *p = n && n <= kKarakterMaks ? mtulis(kKarakter, n) : nullptr;
     if (!p || std::fseek(f, 0x400, SEEK_SET) || std::fread(p, 1, n, f) != n) { host_log("[karakter] %s gagal dibaca (%u byte)", k->berkas, n); k = nullptr; }
-    else { g_karSisa = (kKarakter + n + 31) & ~31u; if (g_karSisa + 0x2000 > kKarakterUjung) g_karSisa = 0; host_log("[karakter] %s: %u byte dari %s", k->nama, n, k->berkas); }
+    else {
+        if (!strcmp(k->nama, "police")) n = std::max(n, kar_wajah("r100s44.evd", 0x1B3C0, n));
+        if (!strcmp(k->nama, "police2")) n = std::max(n, kar_wajah("r100s41.evd", 0x723E0, n));
+        g_karSisa = (kKarakter + n + 31) & ~31u; if (g_karSisa + 0x2000 > kKarakterUjung) g_karSisa = 0; host_log("[karakter] %s: %u byte dari %s", k->nama, n, k->berkas); }
     if (f) std::fclose(f);
     kar_jurus_muat(k);
     return k;
@@ -123,16 +147,6 @@ static uint32_t kar_pisau(uint32_t pisau, uint32_t tubuhLeon, uint32_t tubuhSend
     return baru;
 }
 static uint32_t kar_tulang(uint32_t pl, int n) { uint32_t p = t32(pl + 244); while (p && n--) p = t32(p + 244); return p; }   // cModel::getPartsPtr
-// Semua gerakan, pegangan musuh, tangga, dan benda cutscene dipatok ke ukuran badan Leon. Panjang rangka 0-25 disamakan dengannya,
-// sedangkan pose dasar kulit (lt_inv_mat) tetap milik karakter, sehingga modelnya memanjang halus (paling banyak 4,6 cm di kaki).
-// Ada tidak: tubuhnya 7 cm lebih pendek dan bahunya lebih sempit, sehingga hasil tarikannya tampak aneh. Untuknya musuh yang menyesuaikan
-// diri saat memegang (kar_cekik).
-static void kar_rangka(uint32_t pl) {
-    if (karakter() && karakter()->tipe == 2) return;
-    const uint32_t lb = t32(t32(kPG) + 80), lt = lb + t32(lb + 4 * 4), o = t32(lt), leon = o & 0x80000000u ? o : lt + o;
-    for (uint32_t i = 0, q = t32(pl + 244); i < 26 && q; i++, q = t32(q + 244))
-        for (uint32_t j = 0; j < 3; j++) tsf(q + 0x94 + j * 4, tf(leon + i * 16 + 4 + j * 4));
-}
 // Senjata menempel ke tulang 10 pada jarak yang pas untuk telapak Leon. Telapak Ada dan Ashley lebih kecil, sehingga gagangnya
 // jatuh di luar kepalan. Tulang 10 digeser ke arah pergelangan; kulit dan tulang jarinya dibalas supaya bentuk tangannya tetap.
 static void kar_telapak(uint32_t pl, uint32_t bin) {
@@ -146,15 +160,26 @@ static void kar_telapak(uint32_t pl, uint32_t bin) {
     }
     for (uint32_t q = t32(pl + 244); q; q = t32(q + 244)) if (t32(q + 0x6C) == p) for (uint32_t j = 0; j < 3; j++) tsf(q + 0x94 + j * 4, tf(q + 0x94 + j * 4) - d[j]);
 }
-// Pegangan musuh dipatok ke leher Leon. Selama musuh memegang Ada, kedua lengan musuh digeser sejauh selisih leher Ada dengan letak
+// Pegangan musuh dipatok ke leher Leon. Selama musuh memegang karakter lain, kedua lengan musuh digeser sejauh selisih lehernya dengan letak
 // leher Leon dalam pose yang sama, perlahan supaya tidak melompat. Tangan musuh diletakkan oleh inverse kinematics, jadi yang digeser
 // matriks akhir lengannya (kar_cekik_matriks); naskah gerakan dan data musuh tidak berubah. Berlaku untuk semua musuh berangka manusia lewat penunjuk pEmCatch.
 // Tulang (cCoord): +0x0C matriks dunia, +0x3C matriks terhadap induk, +0x6C induk, +0x94 letak terhadap induk.
+static float g_karPinggul;                              // kaki karakter lebih pendek dari kaki Leon sebanyak ini (Ashley 32 mm, Ada 3 mm)
+static void kar_ukur() {                                // panjang kaki dari pose dasar: tulang 18 sampai 20
+    const Karakter *k = karakter(); const uint32_t lb = t32(t32(kPG) + 80); g_karPinggul = 0;
+    if (!k || !lb) return;
+    auto kaki = [](uint32_t bin) { const uint32_t o = t32(bin), b = o & 0x80000000u ? o : bin + o; float y = 0; for (int i = 18; i <= 20; i++) y -= tf(b + uint32_t(i) * 16 + 8); return y; };
+    g_karPinggul = std::clamp(kaki(lb + t32(lb + 4 * 4)) - kaki(kar_isi(k->bagian[0].bin)), 0.0f, 100.0f);
+}
+static float kar_turun(uint32_t m) {                    // pinggul mengikuti gerakan Leon; tanpa ini kaki yang lebih pendek melayang
+    const uint32_t p = kar_tulang(m, 0);
+    return p ? g_karPinggul * std::clamp(tf(p + 0x58) / 1140.0f, 0.0f, 1.0f) : 0;
+}
 static uint32_t g_cekikMusuh; static float g_cekikGeser[3], g_cekikKuat;     // geseran dalam koordinat dunia
 static void kar_cekik(uint32_t pl) {
     constexpr uint32_t kPemegang = 0x3BC;                // cEm::pEmCatch, diisi EmCatchPLSet dan SetPlDamage di kedua pihak
     const Karakter *k = karakter();
-    uint32_t em = k && k->tipe == 2 && MemoryInline::Read8Slow(pl + 0xFC) == 4 ? t32(pl + kPemegang) : 0;
+    uint32_t em = k && MemoryInline::Read8Slow(pl + 0xFC) == 4 ? t32(pl + kPemegang) : 0;
     if (em && (em == pl || !(t32(em) & 1) || t32(em + kPemegang) != pl)) em = 0;
     if (!em) { if (g_cekikMusuh && (g_cekikKuat -= 0.15f) <= 0) g_cekikMusuh = 0; return; }
     const uint32_t dada = kar_tulang(em, 2), kanan = kar_tulang(em, 5), kiri = kar_tulang(em, 11);
@@ -162,14 +187,28 @@ static void kar_cekik(uint32_t pl) {
     if (g_cekikMusuh != em) { g_cekikMusuh = em; g_cekikKuat = 0; }
     g_cekikKuat = std::min(g_cekikKuat + 0.15f, 1.0f);
     const uint32_t lb = t32(t32(kPG) + 80), lt = lb + t32(lb + 4 * 4), o = t32(lt), leon = o & 0x80000000u ? o : lt + o;
-    float d[3] = {};                                     // leher Ada dikurangi leher Leon, koordinat dunia; tulang 0 digerakkan naskah gerakan
+    float d[3] = {};                                     // leher karakter dikurangi leher Leon, koordinat dunia; tulang 0 digerakkan naskah gerakan
     for (int i = 1; i <= 3; i++) {
         const uint32_t q = kar_tulang(pl, i), induk = kar_tulang(pl, i - 1);
         for (uint32_t b = 0; b < 3; b++) for (uint32_t j = 0; j < 3; j++) d[b] += tf(induk + 0x0C + b * 16 + j * 4) * (tf(q + 0x94 + j * 4) - tf(leon + uint32_t(i) * 16 + 4 + j * 4));
     }
+    if (const uint32_t p = kar_tulang(pl, 0)) for (uint32_t b = 0; b < 3; b++) d[b] -= tf(t32(p + 0x6C) + 0x10 + b * 16) * kar_turun(pl);
     for (int j = 0; j < 3; j++) g_cekikGeser[j] = std::clamp(d[j], -150.0f, 150.0f);
 }
-static void kar_cekik_matriks(CpuContext *c, void (*asli)(CpuContext *)) {     // cModel::partsWorldCalc
+static bool kar_milik(uint32_t m);
+static void kar_cekik_matriks(CpuContext *c, void (*asli)(CpuContext *));
+static void kar_matriks(CpuContext *c, void (*asli)(CpuContext *)) {           // cModel::partsWorldCalc
+    if (g_karPinggul > 5 && kar_milik(c->gpr[3])) {
+        const uint32_t p = kar_tulang(c->gpr[3], 0);
+        const float y = tf(p + 0x58);
+        tsf(p + 0x58, y - kar_turun(c->gpr[3]));
+        asli(c);
+        tsf(p + 0x58, y);
+        return;
+    }
+    kar_cekik_matriks(c, asli);
+}
+static void kar_cekik_matriks(CpuContext *c, void (*asli)(CpuContext *)) {
     struct Lengan { uint32_t p; float asal[3], tulis[3]; };
     static Lengan l[48]; static int n; static uint32_t siapa;
     const uint32_t m = c->gpr[3], lr = uint32_t(c->lr);
@@ -221,7 +260,7 @@ static bool kar_model(CpuContext *c) {                  // pengganti cPlLeon::se
     if (pisau) panggil(c, func_80066610, tubuh, 0);
     panggil(c, func_8006386C, pl, 1);
     kar_tangan(c, true, 0); kar_tangan(c, false, 1);
-    kar_rangka(pl); kar_telapak(pl, kar_isi(k->bagian[0].bin));
+    kar_telapak(pl, kar_isi(k->bagian[0].bin)); kar_ukur();
     host_log("[karakter] model %s terpasang, %u tulang", k->nama, MemoryInline::Read8Slow(kar_isi(k->bagian[0].bin) + 0x19));
     return true;
 }
@@ -442,16 +481,24 @@ static void kar_evt_tangan(uint32_t obj, bool jari) {
 #endif
     }
 }
+// gerakan cutscene dan radio memindahkan bola mata (tulang 32, 33) ke letak mata Leon; bila letaknya berbeda, tulang wajah didiamkan
+static void kar_mata(uint32_t obj, uint32_t bin) {
+    const uint32_t l = t32(t32(kPG) + 80), lb = l + t32(l + 4 * 4);
+    auto letak = [](uint32_t b, int sumbu) { const uint32_t o = t32(b); return tf((o & 0x80000000u ? o : b + o) + 33 * 16 + 4 + uint32_t(sumbu) * 4); };
+    float beda = 0; for (int i = 0; i < 3; i++) beda = std::max(beda, std::fabs(letak(bin, i) - letak(lb, i)));
+    host_log("[karakter] letak mata berbeda %.0f mm dari Leon", beda);
+    if (beda > 4) for (int i : {26, 27, 28, 32, 33}) if (const uint32_t p = kar_tulang(obj, i)) MemoryInline::Write32Slow(p + 0x1C0, t32(p + 0x1C0) | 0x20000000u);
+}
 static void kar_evt_pasang(CpuContext *c) {             // sesudah SetObj18: r3 = objek
     const Karakter *k = karakter();
     const uint32_t obj = c->gpr[3];
     if (!obj) return;
-    kar_rangka(obj);
     kar_telapak(obj, kar_isi(k->bagian[0].bin));
     for (int i = 1; i < 8 && k->bagian[i].bin; i++) kar_buat(c, obj, kar_isi(k->bagian[i].bin), kar_isi(k->bagian[i].tpl));
     // tulang di atas 63 milik jaket dan rambut Leon; pada karakter lain itu kain atau alat, jadi gerakannya diabaikan
     const bool jari = kar_jari_ada(k);
     const int n = MemoryInline::Read8Slow(kar_isi(k->bagian[0].bin) + 0x19);
+    kar_mata(obj, kar_isi(k->bagian[0].bin));
     for (int i = jari ? 64 : 26; i < n; i++) if (const uint32_t p = kar_tulang(obj, i)) MemoryInline::Write32Slow(p + 0x1C0, t32(p + 0x1C0) | 0x20000000u);
     if (k->tanganTpl && (k->genggam || !jari)) {         // tangan dari berkasnya sendiri; yang lain memakai tangan cutscene Leon (berjari)
         KarTangan &t = g_karTangan[g_karTanganN++ % 4];
@@ -483,6 +530,60 @@ static void kar_evt_potongan(CpuContext *c, void (*asli)(CpuContext *)) {
         const uint32_t bin = t32(info + 12);
         kar_buat(c, m, bin, kar_tpl(kar_isi(k->tanganTpl), t32(bin + 0x24)));
     }
+}
+// ---- layar inventaris dan radio (modul Sscrn) ----
+// Kedua layar merakit tubuh pemain dari berkas Leon: modelInit untuk badan, lalu create dan addModel untuk tiap potongan. Selama
+// perakitan itu (kar_layar) potongannya ditukar satu per satu; potongan Leon yang tidak punya padanan tetap dibuat tetapi tidak digambar.
+static struct { bool aktif, radio; uint32_t model, mgr, leon, sembunyi[12]; int bagian, n; } g_layar;
+static void kar_layar_badan(CpuContext *c) {            // sebelum cModel::modelInit(model, bin, tpl)
+    if (!g_layar.aktif || g_layar.model || c->gpr[4] != g_layar.leon + t32(g_layar.leon + 4 * 4)) return;
+    const Karakter *k = karakter();
+    g_layar.model = c->gpr[3];
+    c->gpr[4] = kar_isi(k->bagian[0].bin); c->gpr[5] = kar_isi(k->bagian[0].tpl);
+}
+static bool kar_layar_potong(CpuContext *c) {           // sebelum ModInfoMgr.create(mgr, bin, tpl); true = sembunyikan hasilnya
+    const Karakter *k = karakter(); const uint32_t L = g_layar.leon, bin = c->gpr[4];
+    g_layar.mgr = c->gpr[3];
+    auto isi = [L](uint32_t n) { return L + t32(L + n * 4); };
+    if (c->gpr[5] == isi(17)) {                         // tangan: milik Leon atau senjatanya, dengan gambar kulit Leon
+        if (!k->tanganTpl || !kar_sah(bin)) return true;
+        const uint32_t o = t32(bin), tulang = o & 0x80000000u ? o : bin + o;
+        const bool kanan = MemoryInline::Read8Slow(tulang) < 13;
+        uint32_t jenis = 1; for (uint32_t n = 20; n <= 25; n++) if (bin == isi(n)) jenis = n - 20;
+        if (!k->genggam) { c->gpr[5] = kar_tpl(kar_isi(k->tanganTpl), t32(bin + 0x24)); return false; }
+        const bool kepal = bin != isi(18);
+        const uint32_t b = kar_isi(kanan ? kepal ? k->genggam : k->kanan : k->kiri[jenis]), t = kar_isi(kanan && kepal ? k->genggamTpl : k->tanganTpl);
+        if (!kar_sah(b)) return true;
+        c->gpr[4] = b; c->gpr[5] = t;
+        return false;
+    }
+    if (c->gpr[5] != isi(5) && c->gpr[5] != isi(7)) return g_layar.radio && bin != kar_isi(k->bagian[0].bin);   // senjata dan badan pengganti dibiarkan; wajah bicara Leon di radio disembunyikan
+    for (; g_layar.bagian < 8 && k->bagian[g_layar.bagian].bin; ) {
+        const Bagian &b = k->bagian[g_layar.bagian++];
+        if (!kar_sah(kar_isi(b.bin))) continue;
+        c->gpr[4] = kar_isi(b.bin); c->gpr[5] = kar_isi(b.tpl);
+        return false;
+    }
+    return true;
+}
+static void kar_layar(CpuContext *c, void (*asli)(CpuContext *), bool radio) {
+    const Karakter *k = karakter(); const uint32_t g = t32(kPG);
+    if (!k || MemoryInline::Read8Slow(g + 20424)) { asli(c); return; }
+    g_layar = {}; g_layar.aktif = true; g_layar.radio = radio; g_layar.leon = t32(g + 80); g_layar.bagian = 1;
+    asli(c);
+    g_layar.aktif = false;
+    const uint32_t m = g_layar.model, bin = kar_isi(k->bagian[0].bin);
+    if (!m || !g_layar.mgr) return;
+    for (; g_layar.bagian < 8 && k->bagian[g_layar.bagian].bin; g_layar.bagian++) {     // karakter dengan potongan lebih banyak dari Leon
+        const Bagian &b = k->bagian[g_layar.bagian];
+        if (kar_sah(kar_isi(b.bin))) if (const uint32_t i = panggil(c, func_8011B624, g_layar.mgr, kar_isi(b.bin), kar_isi(b.tpl))) panggil(c, func_8011A628, m, i);
+    }
+    for (int i = 0; i < g_layar.n; i++) MemoryInline::Write32Slow(g_layar.sembunyi[i], t32(g_layar.sembunyi[i]) & ~8u);
+    kar_ukur(); kar_telapak(m, bin);
+    const int n = MemoryInline::Read8Slow(bin + 0x19);
+    for (int i = kar_jari_ada(k) ? 64 : 26; i < n; i++) if (const uint32_t p = kar_tulang(m, i)) MemoryInline::Write32Slow(p + 0x1C0, t32(p + 0x1C0) | 0x20000000u);   // seperti di cutscene
+    kar_mata(m, bin);
+    if (k->jari) { kar_jari(m, k->jari, 1.0f); kar_jari(m, k->jari + 15, -0.9f); }
 }
 #ifndef __SWITCH__
 // perintah skrip "karakter NAMA": ganti di tengah permainan, hanya untuk pengujian
@@ -529,6 +630,10 @@ static void kar_sim_musuh(CpuContext *c) {
         static int kali; const uint32_t leher = kar_tulang(c->gpr[3], 3); float j[2];
         for (int i = 0; i < 2; i++) { const uint32_t t = kar_tulang(em, i ? 16 : 10); float s = 0; for (uint32_t k = 0x70; k < 0x7C; k += 4) s += (tf(t + k) - tf(leher + k)) * (tf(t + k) - tf(leher + k)); j[i] = std::sqrt(s); }
         if (kali++ % 6 == 0) host_log("[jarak] rutin %02X gerakan %.0f: tangan kanan %.0f mm, kiri %.0f mm", MemoryInline::Read8Slow(em + 0xFD), tf(em + 0x1D8), j[0], j[1]);
+    }
+    if (static const bool ukur = getenv("SIM_KAKI"); ukur) {                  // tinggi pinggul dan pergelangan kaki terhadap lantai
+        static int kali; const uint32_t p = c->gpr[3]; auto y = [&](int n) { return tf(kar_tulang(p, n) + 0x74) - tf(p + 0x98); };
+        if (kali++ % 30 == 0) host_log("[kaki] pinggul %.0f, kaki %.0f %.0f, jari %.0f %.0f, letak tulang 0 %.0f", y(0), y(20), y(24), y(21), y(25), tf(kar_tulang(p, 0) + 0x98));
     }
     static uint32_t sasaran; static int amati; static uint16_t dulu[0x100];   // "musuh jauh": 2,5 m di depan, angka yang berkurang dicatat
     if (amati > 0) {
