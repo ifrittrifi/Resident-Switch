@@ -117,6 +117,11 @@ lambang Salazar) atau aksi (derek r30b, lift, saklar) tidak termasuk. `SIM_UJI_T
    Cutscene dan suara (31-12-2026): naskah cutscene maju per frame, suaranya menurut waktu nyata. Gaun Ada dihitung 10 putaran, bukan 2
    seperti cutscene aslinya, sehingga gambarnya tertinggal 2-3 detik; sudah diperbaiki, dan tabrakan kain kini versi asli mesin.
    `runtime/sinkron.inc` menahan suara bila gambar tetap tersendat (tanpa melewati frame) dan mencatat `[sinkron]` di log.
+   Hasil Switch keempat (31-12-2026, log versi 65f8336, Ada): 8 menit main sampai r101; adegan mobil selisih suara paling banyak 121 ms;
+   busur Krauser terpasang pada Ada. Berhenti di `gagal membuat thread host`: tiap inventaris, radio, dan pemuatan ruangan membuat thread
+   game baru dan thread host lamanya tidak pernah dilepas (85 buah). Sekarang dipakai ulang (`threads.inc`; simulasi: 184 thread game, 12
+   thread host). Pertempuran r100 berjalan 24-28 fps; di simulasi beban lebih Ada berasal dari kain gaunnya (10 putaran x 35 bola), yang
+   sekarang ditolak empat bola sekaligus (`mat_kain`, `mat_bola`): selisih CPU thread utama terhadap Leon 58% menjadi 7-17%. Belum diuji di Switch.
    Simulasi: 15 karakter di adegan mobil selisih paling banyak 0,1 detik tanpa penahan. Belum di Switch.
 4. **Boot di Switch**, lalu kontroler, save, suara, video.
 5. **Ukur dan percepat.**

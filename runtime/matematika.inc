@@ -69,8 +69,63 @@ template <int PANJANG> static bool mat_kulit(CpuContext *c) {
     }
     return true;
 }
+// vektor SDK: tambah, kurang, kali angka, kali silang, matriks x titik
+struct Vek { float x, y, z; };
+static inline Vek vbaca(const uint8_t *p) { return {mf(p), mf(p + 4), mf(p + 8)}; }
+static inline void vtulis(uint8_t *p, const Vek &v) { mt(p, v.x); mt(p + 4, v.y); mt(p + 8, v.z); }
+static bool vek_tambah(CpuContext *c) {
+    const uint8_t *a = guest_ptr(c->gpr[3], 12), *b = guest_ptr(c->gpr[4], 12); uint8_t *d = mtulis(c->gpr[5], 12);
+    if (!a || !b || !d) return false;
+    const Vek p = vbaca(a), q = vbaca(b); vtulis(d, {p.x + q.x, p.y + q.y, p.z + q.z});
+    return true;
+}
+static bool vek_kurang(CpuContext *c) {
+    const uint8_t *a = guest_ptr(c->gpr[3], 12), *b = guest_ptr(c->gpr[4], 12); uint8_t *d = mtulis(c->gpr[5], 12);
+    if (!a || !b || !d) return false;
+    const Vek p = vbaca(a), q = vbaca(b); vtulis(d, {p.x - q.x, p.y - q.y, p.z - q.z});
+    return true;
+}
+static bool vek_silang(CpuContext *c) {
+    const uint8_t *a = guest_ptr(c->gpr[3], 12), *b = guest_ptr(c->gpr[4], 12); uint8_t *d = mtulis(c->gpr[5], 12);
+    if (!a || !b || !d) return false;
+    const Vek p = vbaca(a), q = vbaca(b);
+    vtulis(d, {__builtin_fmaf(p.y, q.z, -(q.y * p.z)), -__builtin_fmaf(p.x, q.z, -(q.x * p.z)), -__builtin_fmaf(p.y, q.x, -(q.y * p.x))});
+    return true;
+}
+static bool mat_titik(CpuContext *c) {                      // PSMTXMultVec: r5 = r3 x r4
+    const uint8_t *m = guest_ptr(c->gpr[3], 48), *a = guest_ptr(c->gpr[4], 12); uint8_t *d = mtulis(c->gpr[5], 12);
+    if (!m || !a || !d) return false;
+    const Vek v = vbaca(a); float h[3];
+    for (int i = 0; i < 3; i++, m += 16) h[i] = __builtin_fmaf(mf(m + 8), v.z, mf(m) * v.x) + __builtin_fmaf(mf(m + 12), 1.0f, mf(m + 4) * v.y);
+    vtulis(d, {h[0], h[1], h[2]});
+    return true;
+}
+// penClothAtCk(titik r3, induk r4, bentuk tabrakan r5): titik kain hampir selalu di luar semua bola, dan itu diputuskan di sini. Yang kena
+// dikerjakan kode aslinya, jadi hasilnya sama persis.
+static bool mat_bola(CpuContext *c) {
+    if (!c->gpr[5]) { c->gpr[3] = 0; return true; }
+    const uint8_t *q = guest_ptr(c->gpr[3], 12), *w = guest_ptr(c->gpr[5], 8);
+    if (!q || !w) return false;
+    const uint32_t n = mbe(w);
+    const uint8_t *a = n <= 256 ? guest_ptr(mbe(w + 4), n * 0x84) : nullptr;
+    if (!a) return false;
+    const Vek p = vbaca(q);
+    for (uint32_t i = 0; i < n; i++, a += 0x84) {
+        const float R = mf(a + 0x7C), x = p.x - mf(a + 0x64), y = p.y - mf(a + 0x68), z = p.z - mf(a + 0x6C);
+        if (__builtin_fmaf(z, z, __builtin_fmaf(x, x, y * y)) < R * R) return false;
+    }
+    c->gpr[3] = 0;
+    return true;
+}
 // penClothAtCkParallel: r3 dan r4 = kedua ujung satu ruas kain, r5 = bentuk tabrakan tubuh. Gaun Ada memanggilnya ribuan kali per
 // frame (68% CPU cutscene di simulasi). Bukan salinan bit demi bit: selisih pembulatannya jauh di bawah ukuran yang terlihat.
+struct Bentuk { bool bola; Vek o; float R, tinggi, keluar[12], masuk[12]; };
+static Bentuk g_bentuk[256];
+// pusat dan batas luput tiap bentuk, empat sekaligus: jarak^2 pusat ke ujung ruas >= batas berarti pasti tidak kena
+typedef float Empat __attribute__((vector_size(16)));
+typedef int32_t EmpatI __attribute__((vector_size(16)));
+static struct { Empat x, y, z, batas; } g_empat[64];
+static uint32_t g_bentukDari;                               // alamat daftar yang sudah dibaca; dikosongkan di awal tiap perhitungan kain (8012F180)
 static bool mat_kain(CpuContext *c) {
     if (!c->gpr[5]) return true;
     uint8_t *q0 = mtulis(c->gpr[3], 12), *q1 = mtulis(c->gpr[4], 12);
@@ -80,24 +135,57 @@ static bool mat_kain(CpuContext *c) {
     if (n > 256) return false;
     const uint8_t *a = guest_ptr(mbe(w + 4), n * 0x84);
     if (!a) return n == 0;
-    struct V { float x, y, z; };
+    using V = Vek;
+    if (g_bentukDari != c->gpr[5]) {                     // sekali per perhitungan kain, bukan sekali per ruas
+        for (uint32_t i = 0; i < n; i++, a += 0x84) {
+            Bentuk &s = g_bentuk[i];
+            s.bola = !mbe(a); s.o = vbaca(a + 0x64); s.R = mf(a + 0x7C); s.tinggi = mf(a + 0x80);
+            for (int k = 0; k < 12; k++) { s.keluar[k] = mf(a + 4 + k * 4); s.masuk[k] = mf(a + 0x34 + k * 4); }
+        }
+        for (uint32_t i = 0; i < (n + 3 & ~3u); i++) {   // tabung selalu diperiksa penuh; sisa kelompok terakhir selalu luput
+            const Bentuk &s = g_bentuk[i]; auto &e = g_empat[i / 4]; const int k = i & 3;
+            if (i >= n) { e.x[k] = e.y[k] = e.z[k] = 0; e.batas[k] = -1; continue; }
+            e.x[k] = s.o.x; e.y[k] = s.o.y; e.z[k] = s.o.z; e.batas[k] = s.bola ? s.R * s.R / 0.5625f * 1.0001f : INFINITY;
+        }
+        g_bentukDari = c->gpr[5];
+#ifndef __SWITCH__
+        if (static int k; k++ % 3000 == 0) { std::string b; for (uint32_t i = 0; i < n; i++) { char t[40]; snprintf(t, 40, " %c%.0f/%.0f", g_bentuk[i].bola ? 'o' : 't', g_bentuk[i].R, g_bentuk[i].tinggi); b += t; } host_log("[mat] bentuk kain: %u%s", n, b.c_str()); }
+#endif
+    }
     auto satuan = [](V v) { const float s = 1.0f / __builtin_sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); return V{v.x * s, v.y * s, v.z * s}; };
-    auto kali = [](const uint8_t *m, const V &v) {
+    auto kali = [](const float *m, const V &v) {
         V h; float *k = &h.x;
-        for (int i = 0; i < 3; i++) k[i] = mf(m + i * 16) * v.x + mf(m + i * 16 + 4) * v.y + mf(m + i * 16 + 8) * v.z + mf(m + i * 16 + 12);
+        for (int i = 0; i < 3; i++) k[i] = m[i * 4] * v.x + m[i * 4 + 1] * v.y + m[i * 4 + 2] * v.z + m[i * 4 + 3];
         return h;
     };
     V p0{mf(q0), mf(q0 + 4), mf(q0 + 8)}, p1{mf(q1), mf(q1 + 4), mf(q1 + 8)};
     V d{p0.x - p1.x, p0.y - p1.y, p0.z - p1.z};
     if (d.x == 0 && d.y == 0 && d.z == 0) d.y = 1;
-    const V nd = satuan(d);
-    const float panjang = d.x * d.x + d.y * d.y + d.z * d.z, balik = 1.0f / panjang;
+    const float panjang = d.x * d.x + d.y * d.y + d.z * d.z;
+    // Titik yang diuji bergeser dari p1 paling jauh |p1 - pusat| / panjang ruas. Untuk ruas 4 mm ke atas, jarak yang 4/3 kali jari-jari
+    // pasti luput, jadi hampir semua bentuk selesai di situ tanpa akar dan pembagian.
+    constexpr float LUPUT = 0.5625f, RUAS = 16.0f;
+    V nd{}; float balik = 0;
     if (!(panjang > 0)) return false;
     bool ubah = false;
-    for (uint32_t i = 0; i < n; i++, a += 0x84) {
-        const float R = mf(a + 0x7C), rr = R * R;
-        if (!mbe(a)) {                                   // bola
-            const V o{mf(a + 0x64), mf(a + 0x68), mf(a + 0x6C)}, e{o.x - p1.x, o.y - p1.y, o.z - p1.z};
+    const bool luput = panjang >= RUAS;
+    for (const Bentuk *s = g_bentuk; s < g_bentuk + n; s++) {
+        if (const uint32_t i = uint32_t(s - g_bentuk); luput && !(i & 3)) {     // lompati kelompok yang keempatnya luput
+            uint32_t g = i / 4; const uint32_t akhir = (n + 3) / 4;
+            for (; g < akhir; g++) {
+                const Empat x = g_empat[g].x - p1.x, y = g_empat[g].y - p1.y, z = g_empat[g].z - p1.z;
+                const EmpatI kena = x * x + y * y + z * z < g_empat[g].batas;
+                uint64_t b[2]; std::memcpy(b, &kena, 16);
+                if (b[0] | b[1]) break;
+            }
+            if (g == akhir) break;
+            s = g_bentuk + g * 4;
+        }
+        const float R = s->R, rr = R * R;
+        if (s->bola) {                                   // bola
+            const V o = s->o, e{o.x - p1.x, o.y - p1.y, o.z - p1.z};
+            if (panjang >= RUAS && (e.x * e.x + e.y * e.y + e.z * e.z) * LUPUT >= rr) continue;
+            if (balik == 0) { nd = satuan(d); balik = 1.0f / panjang; }
             const float dot = e.x * d.x + e.y * d.y + e.z * d.z, t = dot * balik;
             V v{nd.x * t - e.x, nd.y * t - e.y, nd.z * t - e.z};
             const float j = v.x * v.x + v.y * v.y + v.z * v.z;
@@ -110,21 +198,27 @@ static bool mat_kain(CpuContext *c) {
             v = {v.x * dorong, v.y * dorong, v.z * dorong};
             p1 = {p1.x + v.x, p1.y + v.y, p1.z + v.z}; p0 = {p0.x + v.x, p0.y + v.y, p0.z + v.z};
         } else {                                         // tabung
-            V l1 = kali(a + 0x34, p1), l0 = kali(a + 0x34, p0);
+            const float *m = s->masuk;
+            const float ax = m[0] * p1.x + m[1] * p1.y + m[2] * p1.z + m[3], az = m[8] * p1.x + m[9] * p1.y + m[10] * p1.z + m[11];
+            if ((ax * ax + az * az) * LUPUT >= rr) {
+                const float ex = m[0] * d.x + m[1] * d.y + m[2] * d.z, ez = m[8] * d.x + m[9] * d.y + m[10] * d.z;
+                if (ex * ex + ez * ez >= RUAS * 1.01f) continue;
+            }
+            V l1 = kali(m, p1), l0 = kali(s->masuk, p0);
             const V e{l0.x - l1.x, l0.y - l1.y, l0.z - l1.z};
             const float dot = -l1.x * e.x - l1.z * e.z, datar = e.x * e.x + e.z * e.z;
             if (l1.x * l1.x + l1.z * l1.z > rr && l0.x * l0.x + l0.z * l0.z > rr && (dot < 0 || dot >= datar)) continue;
             const float t = dot / datar;
             const V u = satuan(e);
             V q{u.x * t + l1.x, u.y * t + l1.y, u.z * t + l1.z};
-            if (!(q.y >= 0) || q.y > mf(a + 0x80)) continue;
+            if (!(q.y >= 0) || q.y > s->tinggi) continue;
             q.y = 0;
             const float j = q.x * q.x + q.z * q.z;
             if (j >= rr || (q.x == 0 && q.z == 0)) continue;
             const float dorong = R - __builtin_sqrtf(j);
             q = satuan(q);
             l1.x += q.x * dorong; l1.z += q.z * dorong; l0.x += q.x * dorong; l0.z += q.z * dorong;
-            p1 = kali(a + 4, l1); p0 = kali(a + 4, l0);
+            p1 = kali(s->keluar, l1); p0 = kali(s->keluar, l0);
         }
         ubah = true;
     }
@@ -159,7 +253,7 @@ static void mat_uji(const char *nama, CpuContext *c, bool (*baru)(CpuContext *),
         if (n == 48 && p) { const uint8_t *x = guest_ptr(awal.gpr[3], 48), *y = guest_ptr(awal.gpr[4], 48); std::string s;
             for (int i = 0; i < 12; i++) { char b[12]; snprintf(b, 12, " %08X", mbe(x + i * 4)); s += b; } for (int i = 0; i < 12; i++) { char b[12]; snprintf(b, 12, " %08X", mbe(y + i * 4)); s += b; }
             for (int i = 0; i < 12; i++) { char b[12]; snprintf(b, 12, " %08X", mbe(p + i * 4)); s += b; } host_log("[matm]%s %08X %08X %08X", s.c_str(), awal.gpr[3], awal.gpr[4], awal.gpr[5]); } }
-    if (++kali == 1000 || kali % 5000000 == 0) host_log("[mat] %s: %llu kali, %llu beda", nama, (unsigned long long)kali, (unsigned long long)beda);
+    if (++kali == 1000 || kali % 500000 == 0) host_log("[mat] %s: %llu kali, %llu beda", nama, (unsigned long long)kali, (unsigned long long)beda);
 }
 static const bool g_ujiMat = getenv("SIM_UJI_MAT");
 // kain: bandingkan selisih terbesar, bukan bitnya

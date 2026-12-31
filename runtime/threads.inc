@@ -1,6 +1,7 @@
 // Perpindahan thread game. Penjadwal asli game (SelectThread) tetap dipakai; yang diganti hanya
 // OSLoadContext: tiap OSThread punya thread host sendiri dan register CPU disimpan per thread.
 // Disertakan dari guest.cpp.
+#include <setjmp.h>
 extern "C" void __real_func_8017725C(CpuContext *);   // OSSaveContext
 
 namespace {
@@ -9,7 +10,11 @@ struct GuestThread {
     CpuContext cpu;
     uint32_t context;      // alamat OSContext (= OSThread); 0 = belum diketahui
     uint32_t entry, exit;
+    bool ulang;            // dipakai ulang untuk thread game lain: kembali ke awal thread_main
+    jmp_buf awal;
 };
+std::vector<GuestThread *> g_luang;                           // thread host yang thread game-nya sudah dibuang
+int g_hostN;
 GuestThread *g_me;                                            // thread yang sedang berjalan
 std::vector<std::pair<uint32_t, GuestThread *>> g_threads;    // OSContext -> thread
 }
@@ -23,10 +28,16 @@ static GuestThread *thread_find(uint32_t context) {
 }
 static void thread_forget(uint32_t context) {   // struct OSThread dipakai ulang oleh OSCreateThread
     for (size_t i = 0; i < g_threads.size(); i++)
-        if (g_threads[i].first == context) { g_threads.erase(g_threads.begin() + i); return; }
+        if (g_threads[i].first == context) {
+            GuestThread *t = g_threads[i].second;
+            g_threads.erase(g_threads.begin() + i);
+            // Horizon membatasi jumlah thread: inventaris dan pemuatan ruangan membuat thread baru terus, jadi thread host-nya dipakai lagi
+            if (t != g_me && t->entry && t->context == context) g_luang.push_back(t);
+            return;
+        }
 }
 static GuestThread *thread_current() {
-    if (!g_me) g_me = new GuestThread{fiber_adopt(), {}, 0, 0, 0};
+    if (!g_me) { g_me = new GuestThread{}; g_me->fiber = fiber_adopt(); }
     return g_me;
 }
 
@@ -62,8 +73,9 @@ static void thread_report(uint32_t sp_now) {
 }
 
 static void thread_main(void *arg) {
+    GuestThread *const t = static_cast<GuestThread *>(arg);
+    setjmp(t->awal);           // titik kembali saat thread host ini dipakai ulang
     pasang_dasar();
-    GuestThread *t = static_cast<GuestThread *>(arg);
     g_me = t;
     g_cpu = t->cpu;
     CpuContextScope scope(&g_cpu);
@@ -83,23 +95,27 @@ static void thread_load_context(CpuContext *c) {
     GuestThread *next = thread_find(ctx);
     if (!next) {
         auto reg = [ctx](uint32_t off) { return MemoryInline::Read32Slow(ctx + off); };
-        next = new GuestThread{nullptr, *c, ctx, reg(0x198), reg(0x84)};
+        const bool pakai = !g_luang.empty();
+        if (pakai) { next = g_luang.back(); g_luang.pop_back(); next->ulang = true; }
+        else next = new GuestThread{};
+        next->cpu = *c; next->context = ctx; next->entry = reg(0x198); next->exit = reg(0x84);
         for (int i = 0; i < 32; i++) next->cpu.gpr[i] = reg(i * 4);
         next->cpu.cr = reg(0x80);
         next->cpu.lr = next->exit;
         next->cpu.ctr = reg(0x88);
         next->cpu.xer = reg(0x8C);
         next->cpu.msr = reg(0x19C) | 0x2000;
-        next->fiber = fiber_new(thread_main, next);
-        if (!next->fiber) { host_log("[thread] gagal membuat thread host"); host_guest_halt(); }
+        if (!pakai) { next->fiber = fiber_new(thread_main, next); g_hostN++; }
+        if (!next->fiber) { host_log("[thread] gagal membuat thread host ke-%d", g_hostN); host_guest_halt(); }
         g_threads.push_back({ctx, next});
-        host_log("[thread] baru 0x%08X: mulai 0x%08X r1=0x%08X", ctx, next->entry, next->cpu.gpr[1]);
+        host_log("[thread] baru 0x%08X: mulai 0x%08X r1=0x%08X (host %d)", ctx, next->entry, next->cpu.gpr[1], g_hostN);
     }
     static int n;
     if (n++ < 40) host_log("[thread] pindah 0x%08X -> 0x%08X", me->context, ctx);
     me->cpu = *c;
     g_me = next;
     fiber_switch(me->fiber, next->fiber);
+    if (me->ulang) { me->ulang = false; longjmp(me->awal, 1); }
     g_me = me;
     *c = me->cpu;
 }

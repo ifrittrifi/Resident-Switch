@@ -114,6 +114,26 @@ MAT(80182824, "PSVECNormalize", mat_satuan, c->gpr[4], 12)
 MAT(80167D54, "kulit titik", mat_kulit<2>, c->gpr[3], c->gpr[5] * 6)
 MAT(80167DC8, "kulit normal", mat_kulit<1>, c->gpr[3], c->gpr[5] * 3)
 MAT(801B612C, "akar", mat_akar, 0, 0)
+MAT(801827C0, "PSVECAdd", vek_tambah, c->gpr[5], 12)
+MAT(801827E4, "PSVECSubtract", vek_kurang, c->gpr[5], 12)
+MAT(801828E4, "PSVECCrossProduct", vek_silang, c->gpr[5], 12)
+MAT(80182480, "PSMTXMultVec", mat_titik, c->gpr[5], 12)
+ASLI(8012F180)
+extern "C" void __wrap_func_8012F180(CpuContext *c) { g_bentukDari = 0; __real_func_8012F180(c); }   // penClothMove: bentuk tabrakan dibuat ulang
+ASLI(801307CC)
+extern "C" void __wrap_func_801307CC(CpuContext *c) {   // penClothAtCk
+#ifndef __SWITCH__
+    if (g_ujiMat) {
+        static uint64_t kali, luar, beda;
+        const uint32_t r3 = c->gpr[3]; const bool diLuar = mat_bola(c);
+        c->gpr[3] = r3; __real_func_801307CC(c);
+        luar += diLuar; if (diLuar && c->gpr[3]) beda++;
+        if (++kali % 200000 == 0) host_log("[mat] bola kain: %llu kali, %llu di luar, %llu beda", (unsigned long long)kali, (unsigned long long)luar, (unsigned long long)beda);
+        return;
+    }
+#endif
+    if (!mat_bola(c)) __real_func_801307CC(c);
+}
 ASLI(80131094)
 extern "C" void __wrap_func_80131094(CpuContext *c) {   // penClothAtCkParallel
 #ifndef __SWITCH__
@@ -329,11 +349,6 @@ extern "C" void __wrap_func_818239C4(CpuContext *c) { kar_layar(c, __real_func_8
 ASLI(8011B624)
 extern "C" void __wrap_func_8011B624(CpuContext *c) {   // ModInfoMgr.create
     if (!g_layar.aktif || !g_layar.model) { __real_func_8011B624(c); return; }
-#ifndef __SWITCH__
-    const uint32_t bin = c->gpr[4], tpl = c->gpr[5]; int nb = -1, nt = -1;
-    for (int i = 4; i < 0x85; i++) { if (g_layar.leon + t32(g_layar.leon + i * 4) == bin) nb = i; if (g_layar.leon + t32(g_layar.leon + i * 4) == tpl) nt = i; }
-    host_log("[layar] potongan bin %d tpl %d (%08X) tulang pertama %d", nb, nt, bin, MemoryInline::Read8Slow(bin + (t32(bin) & 0xFFFFFF)));
-#endif
     const bool tutup = kar_layar_potong(c);
     __real_func_8011B624(c);
     if (tutup && c->gpr[3] && g_layar.n < 12) g_layar.sembunyi[g_layar.n++] = c->gpr[3];
