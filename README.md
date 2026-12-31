@@ -51,6 +51,10 @@ inventaris, peta, dan pemutar film (dengan film pola uji buatan sendiri, tanpa s
 | `weapon_swap` | barang yang sedang diangkat di inventaris (X) berganti menjadi senjata: R3 berikutnya, L3 sebelumnya, B batal | spray menjadi Riot Gun, Handgun menjadi Red9; tetap ada sesudah simpan, mulai ulang, dan Load; Red9 menembak |
 | `character` | tubuh pemain, lihat daftar di bawah | 13 karakter x 22 senjata: tembak, isi ulang, granat, roket, pisau; QTE batu 12 karakter; cutscene mobil Ada dan Ashley; simpan sebagai Krauser |
 
+Busur Krauser (`runtime/busur.inc`, barang 0x52) ikut dalam giliran `weapon_swap` dan bisa dipakai semua karakter di mode cerita, dengan
+anak panah tak terbatas. Simulasi: 16 karakter membidik dan memanah; Ganado 800 ke 0 dengan satu panah; inventaris (Leon, Krauser, Ada);
+simpan, mulai ulang, dan Load (Krauser, Leon). Belum dicoba: Switch, Mercenaries, bos, dan lawan besar.
+
 `character` (`runtime/karakter.inc`) hanya mengganti sumber model di `cPlLeon::setModel`, `setRightHand`, dan `setLeftHand`; `pl_type`
 tetap 0. Mengganti `pl_type` memang membuat macet: `Event::ExeBeginEvt` hanya mendaftarkan model Leon ke cutscene bila `pl_type` 0,
 dan tabel berkas senjata karakter lain hampir kosong. Potret inventaris, nama di layar, suara, dan film `.sfd` tetap Leon.

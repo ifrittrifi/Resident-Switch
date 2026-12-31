@@ -472,6 +472,15 @@ extern "C" void func_81C7635C(CpuContext *); extern "C" void func_81C7645C(CpuCo
 static void kar_sim_musuh(CpuContext *c) {
     static uint32_t tombol; static int sisa;             // "musuh tombol": tawaran tendang ditampilkan terus, lalu ditekan lewat tombol A
     if (sisa > 0) { sisa--; if (kar_jurus_jalan(c->gpr[3])) sisa = 0; else panggil(c, func_81C75E50, tombol); }
+    static uint32_t sasaran; static int amati; static uint16_t dulu[0x100];   // "musuh jauh": 2,5 m di depan, angka yang berkurang dicatat
+    if (amati > 0) {
+        const bool awal = amati-- == 600;
+        for (uint32_t i = 0; i < 0x100; i++) {
+            const uint16_t v = t16(sasaran + 0x2C0 + i * 2);
+            if (!awal && dulu[i] >= 100 && dulu[i] < 5000 && int16_t(v) < dulu[i] && int16_t(v) > -3000 && dulu[i] - int16_t(v) < 3000) host_log("[skrip] musuh +%X: %u -> %d", 0x2C0 + i * 2, dulu[i], int16_t(v));
+            dulu[i] = v;
+        }
+    }
     if (!g_simMusuh[0]) return;
     const std::string apa = g_simMusuh; g_simMusuh[0] = 0;
     const uint32_t pl = c->gpr[3];
@@ -493,11 +502,12 @@ static void kar_sim_musuh(CpuContext *c) {
     }
     if (apa == "penggal") { panggil(c, func_81C7C204, 0); return; }
     if (!em) return;
-    const float a = tf(pl + 0xA4), arah = apa == "belakang" ? -1.0f : 1.0f, jarak = apa != "cekik" && apa != "belakang" ? 900.0f : 470.0f;
+    const float a = tf(pl + 0xA4), arah = apa == "belakang" ? -1.0f : 1.0f, jarak = apa == "jauh" ? 2500.0f : apa != "cekik" && apa != "belakang" ? 900.0f : 470.0f;
     const float x = tf(pl + 0x94) + std::sin(a) * jarak * arah, z = tf(pl + 0x9C) + std::cos(a) * jarak * arah;
     for (uint32_t o : {0x94u, 0x110u}) { tsf(em + o, x); tsf(em + o + 4, tf(pl + 0x98)); tsf(em + o + 8, z); }
     tsf(em + 0xA4, apa == "belakang" ? a : a + 3.1415926f);
-    if (apa == "cekik") MemoryInline::Write32Slow(em + 0xFC, 0x01340000);
+    if (apa == "jauh") { sasaran = em; amati = 600; }
+    else if (apa == "cekik") MemoryInline::Write32Slow(em + 0xFC, 0x01340000);
     else if (apa == "belakang") MemoryInline::Write32Slow(em + 0xFC, 0x01370000);
     else if (apa == "dekat") panggil(c, func_81C77120, em);
     else if (apa == "tombol") { tombol = em; sisa = 150; MemoryInline::Write32Slow(em + 0xFC, 0x02020000); }

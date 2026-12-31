@@ -27,11 +27,11 @@ static void tukar_bunyi(CpuContext *c, uint32_t no) {
     func_800779AC(c);
     *c = s;
 }
-// senjata Leon, urut jenis: pistol, magnum, shotgun, senapan, otomatis, peledak
+// senjata Leon, urut jenis: pistol, magnum, shotgun, senapan, otomatis, peledak; 0x52 busur Krauser (busur.inc)
 static const std::vector<uint16_t> &tukar_daftar(CpuContext *c) {
     static std::vector<uint16_t> v;
     if (v.empty()) {
-        for (uint16_t id : {0x23, 0x25, 0x27, 0x21, 0x03, 0x29, 0x2A, 0x37, 0x2C, 0x94, 0x2D, 0x2E, 0x2F, 0x30, 0x34, 0x41, 0x36, 0x35, 0x6D})
+        for (uint16_t id : {0x23, 0x25, 0x27, 0x21, 0x03, 0x29, 0x2A, 0x37, 0x2C, 0x94, 0x2D, 0x2E, 0x2F, 0x30, 0x34, 0x41, 0x36, 0x35, 0x52, 0x6D})
             if (panggil(c, func_8013C888, id, kTabelKeping)) v.push_back(id);
         host_log("[cheat] %zu senjata bisa digilir di inventaris", v.size());
     }

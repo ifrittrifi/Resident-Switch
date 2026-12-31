@@ -142,12 +142,36 @@ extern "C" void __wrap_func_8013E990(CpuContext *c) { __real_func_8013E990(c); i
 
 // cheat character (karakter.inc): sumber model pemain dibelokkan, logikanya tetap Leon
 #include "karakter.inc"
+// busur Krauser (busur.inc)
+#include "busur.inc"
+ASLI(80141590)
+extern "C" void __wrap_func_80141590(CpuContext *c) { busur_berkas(c->gpr[3]); __real_func_80141590(c); }   // ReadWepData
+ASLI(80138F94)
+extern "C" void __wrap_func_80138F94(CpuContext *c) { busur_pasang(); __real_func_80138F94(c); }            // cPlayer::weaponInit
+ASLI(818236B4)
+extern "C" void __wrap_func_818236B4(CpuContext *c) {   // weaponFilename (Sscrn): model busur di layar inventaris hanya terdaftar untuk Krauser
+    const bool ganti = c->gpr[4] == kNoBusur && busur_cerita();
+    const uint32_t a = t32(kPG) + 20424;
+    if (ganti) MemoryInline::Write8Slow(a, 4);
+    __real_func_818236B4(c);
+    if (ganti) MemoryInline::Write8Slow(a, 0);
+}
+ASLI(81827BD8)
+extern "C" void __wrap_func_81827BD8(CpuContext *c) { if (!busur_pratinjau(c)) __real_func_81827BD8(c); }  // wep02Init, juga untuk nomor yang tidak dikenal
+ASLI(80035D58)
+extern "C" void __wrap_func_80035D58(CpuContext *c) { if (busur_butir(c->gpr[4])) c->gpr[3] = 1; else __real_func_80035D58(c); }     // cItemMgr::trigger(butir)
+ASLI(800361EC)
+extern "C" void __wrap_func_800361EC(CpuContext *c) { if (busur_butir(c->gpr[4])) c->gpr[3] = 99; else __real_func_800361EC(c); }    // cItemMgr::bulletNum(butir)
 ASLI(800668B8)
 extern "C" void __wrap_func_800668B8(CpuContext *c) { if (!kar_model(c)) __real_func_800668B8(c); }                        // cPlLeon::setModel
 ASLI(80066B68)
 extern "C" void __wrap_func_80066B68(CpuContext *c) { if (!kar_tangan(c, true, c->gpr[4])) __real_func_80066B68(c); }      // setRightHand
 ASLI(80066C40)
-extern "C" void __wrap_func_80066C40(CpuContext *c) { if (!kar_tangan(c, false, c->gpr[4])) __real_func_80066C40(c); }     // setLeftHand
+extern "C" void __wrap_func_80066C40(CpuContext *c) {   // setLeftHand
+    if (kar_tangan(c, false, c->gpr[4])) return;
+    if (c->gpr[4] > 5 && c->gpr[4] < 16) c->gpr[4] = 1;    // 7 = genggaman busur milik Krauser; bagi Leon angka di atas 5 berarti alamat model
+    __real_func_80066C40(c);
+}
 ASLI(80066B10)
 extern "C" void __wrap_func_80066B10(CpuContext *c) { if (!karakter()) __real_func_80066B10(c); }   // setWound: luka di lengan Leon
 ASLI(80066DA8)
