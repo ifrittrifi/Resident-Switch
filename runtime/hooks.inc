@@ -166,6 +166,7 @@ ASLI(8011C310)
 extern "C" void __wrap_func_8011C310(CpuContext *c) { kar_jurus_gerak(c); __real_func_8011C310(c); }           // MotionSetCore
 ASLI(80072B00)
 extern "C" void __wrap_func_80072B00(CpuContext *c) {   // cPlayer::move: jurus membaca pl_type untuk waktu, jangkauan, dan efeknya
+    cheat_regen();
     const uint8_t t = kar_tipe();
     if (!t || !kar_jurus_jalan(c->gpr[3])) { __real_func_80072B00(c); return; }
     const uint32_t a = t32(kPG) + 20424;

@@ -44,6 +44,7 @@ inventaris, peta, dan pemutar film (dengan film pola uji buatan sendiri, tanpa s
 | `unlimited_ammo` | peluru cadangan tidak habis, tetap harus reload | 0 ke 10 dan 6 ke 10 |
 | `all_weapon_in_shop` | 25 senjata di pedagang | data pedagang benar; layar toko belum dilihat |
 | `money` | jumlah uang | 0 ke 5.000.000 |
+| `regen_health` | darah pulih sekian persen dari maksimum tiap detik; `false` = mati | 20: 100 ke 1200 dengan laju 240 per detik; berhenti di maksimum; pemain mati tetap mati |
 | `auto_qte` | tombol QTE tertekan sendiri, sekali atau berulang | batu r10a lolos; QTE lain belum dicoba |
 | `auto_puzzle` | puzzle menyelesaikan dirinya begitu dibuka | logika lulus; belum dilihat di ruangan aslinya |
 | `weapon_swap` | barang yang sedang diangkat di inventaris (X) berganti menjadi senjata: R3 berikutnya, L3 sebelumnya, B batal | spray menjadi Riot Gun, Handgun menjadi Red9; tetap ada sesudah simpan, mulai ulang, dan Load; Red9 menembak |
@@ -104,6 +105,10 @@ lambang Salazar) atau aksi (derek r30b, lift, saklar) tidak termasuk. `SIM_UJI_T
    terjawab "terhalang". Sekarang dijawab dari frame GPU yang sudah selesai, tanpa menunggu GPU dan tanpa jeda pass tambahan (hook 801A2A0C).
    Simulasi: silau ranjau tampil dan padam saat terhalang; matahari belum pernah diuji, dan belum ada yang diuji di Switch.
    Fitur GX yang belum ditiru dicatat sekali di log sebagai "fitur belum didukung dipakai" (r100, r105, r117, r20e: tidak ada).
+   Hasil Switch ketiga (31-12-2026, log versi 431cc6d): radio, cutscene karakter, dan silau normal; adegan mobil tersendat sampai 1,6 detik
+   karena sekitar 80 shader dirakit di tengah adegan. Perbaikan, lulus di simulasi dan belum di Switch: register yang tidak dibaca shader
+   dan jenis kabut tidak lagi menggandakan shader (`rapikan_pipa`); 357 susunan dari simulasi ikut di NRO dan disiapkan sejak layar
+   judul (`runtime/shader_awal.bin`, dibuat `tools/gabung_shader.py`); yang masih kurang dirakit bersama dua thread pembantu.
 4. **Boot di Switch**, lalu kontroler, save, suara, video.
 5. **Ukur dan percepat.**
 

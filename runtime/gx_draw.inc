@@ -126,6 +126,10 @@ uint32_t blok_tev() {
     for (int k = 0; k < 3; k++) b.kabutw[k] = float(kw >> (16 - 8 * k) & 255) / 255.0f;
     b.kabutp[0] = float20(bpreg[0xEE]); b.kabutp[1] = float(bpreg[0xEF] & 0xFFFFFF); b.kabutp[2] = float20(bpreg[0xF1]);
     b.kabutp[3] = float(1u << (bpreg[0xF0] & 31));
+    const uint32_t kj = bpreg[0xF1] >> 21 & 7;          // 2 lurus, 4 exp, 5 exp2, 6 dan 7 kebalikannya
+    const bool pangkat = kj >= 4, balik = kj >= 6, kuadrat = pangkat && (kj & 1);
+    b.kabutj[0] = balik; b.kabutj[1] = balik ? -1.0f : 1.0f; b.kabutj[2] = !kuadrat; b.kabutj[3] = kuadrat;
+    b.kabuth[0] = pangkat && !balik; b.kabuth[1] = pangkat ? balik ? 1.0f : -1.0f : 0.0f; b.kabuth[2] = !pangkat;
     return taruh(&b, sizeof b, g_tev_lalu);
 }
 
@@ -367,6 +371,7 @@ void susun_pipa(GxPipe &p, uint32_t vfmt, uint32_t stride) {
     p.campur |= uint32_t(tulis) << 8 | uint32_t(alfa_efb && (cm >> 4 & 1)) << 9;
     const uint32_t zm = bpreg[0x40];
     if (zm & 1) p.dalam = zm & 31;
+    rapikan_pipa(p);
 }
 uint32_t nomor_pipa(const GxPipe &p) {
     for (size_t i = g_build.pipa.size(); i-- > 0;)
@@ -416,6 +421,7 @@ bool sama_keadaan(const GxPerintah &a, const GxPerintah &b) {
 }
 #ifndef __SWITCH__
 int g_simRekam = 0;      // perintah skrip "rekam": tulis semua perintah satu frame ke log
+void sim_catat_pipa(const GxPipe &p);   // sim/host.cpp
 bool g_simTanpaDual;    // driver Vulkan simulasi tidak punya dual source: alfa asli yang disimpan (sim/layar.cpp)
 #endif
 namespace {
@@ -466,6 +472,18 @@ void siap_gambar(uint32_t bentuk, uint32_t count, const Plan &pl) {
         spek_f(p, 117) = asli ? 2 : 1;
         if (asli) p.campur |= 1u << 10;
     }
+#ifndef __SWITCH__
+    {   // daftar untuk romfs/shader_awal.bin: kunci seperti di Switch, yang punya dual source
+        GxPipe w = p;
+        if (g_simTanpaDual && (p.campur & 1) && (bpreg[0x42] >> 8 & 1) && (p.campur >> 9 & 1)) {
+            const uint32_t s = p.campur >> 1 & 7, t = p.campur >> 4 & 7;
+            const bool asli = !(p.campur >> 7 & 1) && ((s & 6) == 4 || (t & 6) == 4);
+            spek_f(w, 117) = asli ? 2 : 1;
+            if (asli) w.campur |= 1u << 10;
+        }
+        sim_catat_pipa(w);
+    }
+#endif
     g_kini.pipa = nomor_pipa(p);
     g_kini.xf = g_xf_at;
     g_kini.tev = g_tev_at;

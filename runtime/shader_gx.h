@@ -19,6 +19,8 @@ struct BlokTev {
     float indm[6][4];                           // per matriks: baris 0 dan 1 (sudah dikali skala), w = skala
     float lain[4];                              // ref alfa 0, ref alfa 1, alfa tujuan (0-1), 0
     float kabutw[4], kabutp[4];                 // warna 0-1; a, b, c, skala kedalaman
+    float kabutj[4], kabuth[4];                 // jenis kabut: t = j0 + j1 x; t = t (j2 + j3 t); hasil = h0 + h1 2^(-8t) + h2 x
 };
+void rapikan_pipa(GxPipe &p);                    // nolkan register yang tidak dibaca shader, agar shader yang sama tidak dirakit dua kali
 std::vector<uint32_t> shader_vertex(const GxPipe &p);
 std::vector<uint32_t> shader_fragment(const GxPipe &p);

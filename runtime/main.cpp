@@ -158,6 +158,9 @@ static void shader_thread(void *) {
     for (;;) { svcSleepThread(10000000000ull); gpu_simpan_shader(); }
 }
 
+// membantu merakit shader baru; prioritas terendah, jadi hanya memakai inti yang sedang menganggur
+static void bantu_thread(void *) { gpu_bantu_shader(); }
+
 int main(int, char **) {
     g_log = fopen(BAS_DIR "/Resident-Switch.log", "w");
     if (g_log) setvbuf(g_log, NULL, _IOFBF, 1 << 16);
@@ -214,6 +217,8 @@ int main(int, char **) {
     if (!started) g_halted = 1;
     static Thread ts;
     if (gpu && R_SUCCEEDED(threadCreate(&ts, shader_thread, NULL, NULL, 4 << 20, 0x3B, 0))) threadStart(&ts);
+    static Thread tb[2];
+    for (int i = 0; i < 2 && gpu; i++) if (R_SUCCEEDED(threadCreate(&tb[i], bantu_thread, NULL, NULL, 4 << 20, 0x3B, 1 + i))) threadStart(&tb[i]);
 
     u64 tick = 0;
     int quit = 0;

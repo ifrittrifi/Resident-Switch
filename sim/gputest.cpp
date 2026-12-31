@@ -14,6 +14,8 @@ alignas(4096) static uint8_t ram[0x01800000];
 extern "C" const uint8_t *guest_ptr(uint32_t a, uint32_t n) { a &= 0x1FFFFFFF; return a + uint64_t(n) <= sizeof ram ? ram + a : nullptr; }
 extern "C" void host_log(const char *f, ...) { va_list a; va_start(a, f); vprintf(f, a); va_end(a); puts(""); }
 extern "C" void host_guest_halt(void) { exit(1); }
+void sim_catat_pipa(const GxPipe &) {}
+extern "C" const uint32_t guest_mem1_n = sizeof ram;
 
 static void u8(uint8_t v) { gx_write(&v, 1); }
 static void u16(uint16_t v) { v = __builtin_bswap16(v); gx_write((uint8_t *)&v, 2); }
@@ -157,6 +159,10 @@ int main(int argc, char **argv) {
             for (uint32_t t = 0; t < 8; t++) bp(0xF6 + t, (t & 1 ? 14 : 4) | r(32) << 4 | r(32) << 9 | r(32) << 14 | r(32) << 19);
             bp(0x27, 1); bp(0x25, 0); bp(0x26, 0); bp(6, 200 | 30 << 11 | 1 << 22); bp(7, 20 | 180 << 11); bp(8, 1 << 22);
             bp(0x40, 0); bp(0xF3, (r(4) ? 63 : r(64)) << 16 | r(4) << 22 | r(256) << 8 | r(256));
+            {   // kabut: kelima jenis dan mati, kepekatan dari tetapan c (a = 0)
+                static const uint32_t jenis[6] = {0, 2, 4, 5, 6, 7};
+                bp(0xEE, 0); bp(0xEF, 0); bp(0xF0, 0); bp(0xF1, b(-float(q % 11) / 10) >> 12 | 1u << 20 | jenis[(q / 6 + adegan) % 6] << 21); bp(0xF2, 0x40A0FF);
+            }
             const uint32_t campur = r(4);
             bp(0x43, 1); bp(0x42, r(2) << 8 | r(256));
             bp(0x41, 0x18 | (campur ? 1u : 0u) | (campur == 1 ? 5u : r(8)) << 5 | (campur == 1 ? 4u : r(8)) << 8);

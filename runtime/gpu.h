@@ -18,5 +18,6 @@ void gpu_catat_berat();              // rincian frame terberat sejak panggilan t
 bool gpu_record(VkCommandBuffer cmd, unsigned slot, VkImage target, VkExtent2D ext, const GxFrame *frame);
 // Dipanggil dari thread sendiri: siapkan shader yang pernah dipakai (daftar bawaan + folder shader), lalu simpan yang baru.
 void gpu_siapkan_shader(const char *bawaan);
+void gpu_bantu_shader();                        // tidak kembali: ikut merakit shader yang ditunggu layar
 void gpu_simpan_shader();
 void gpu_catat_shader(const GxFrame &f);        // hanya siapkan shadernya, tanpa menggambar (simulasi)

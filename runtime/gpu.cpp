@@ -6,6 +6,7 @@
 #include "shaders.h"
 #include <algorithm>
 #include <atomic>
+#include <condition_variable>
 #include <map>
 #include <mutex>
 #include <stdio.h>
@@ -297,6 +298,44 @@ VkPipeline pipeline(const GxPipe &k) {
     berubah = true;
     return pipelines[k] = buat_pipeline(k);
 }
+// Beberapa shader baru dalam satu frame dirakit bersama thread pembantu; layar hanya menunggu yang diperlukannya.
+struct Borongan {
+    std::mutex kunci;
+    std::condition_variable ada, selesai;
+    std::vector<GxPipe> kerja;
+    size_t ambil = 0, rampung = 0;
+    // kerjakan satu; false = tidak ada lagi. Kunci dipegang saat masuk dan keluar
+    bool satu(std::unique_lock<std::mutex> &l) {
+        if (ambil >= kerja.size()) return false;
+        const GxPipe k = kerja[ambil++];
+        l.unlock();
+        const VkPipeline p = buat_pipeline(k);
+        {
+            std::lock_guard<std::mutex> m(kunci_pipa);
+            if (pipelines.emplace(k, p).second) { daftar.push_back(k); berubah = true; }     // keduluan penyiap awal: yang ini dibiarkan
+        }
+        l.lock();
+        if (++rampung == kerja.size()) selesai.notify_all();
+        return true;
+    }
+} borongan;
+void rakit_kurang(const GxFrame &f) {
+    static std::vector<GxPipe> kurang;
+    kurang.clear();
+    {
+        std::lock_guard<std::mutex> l(kunci_pipa);
+        for (const GxPipe &k : f.pipa) if (!pipelines.count(k)) kurang.push_back(k);
+    }
+    if (kurang.empty()) return;
+    const uint64_t t0 = host_us();
+    std::unique_lock<std::mutex> l(borongan.kunci);
+    borongan.kerja = kurang; borongan.ambil = borongan.rampung = 0;
+    if (kurang.size() > 1) borongan.ada.notify_all();
+    while (borongan.satu(l)) {}
+    borongan.selesai.wait(l, [] { return borongan.rampung == borongan.kerja.size(); });
+    const uint64_t lama = host_us() - t0;
+    if (lama > 30000) host_log("[gpu] %zu shader belum dikenal dirakit saat main: %llu ms", kurang.size(), (unsigned long long)(lama / 1000));
+}
 VkSampler sampler(uint32_t key) {
     VkSampler &s = samplers[key];
     if (s) return s;
@@ -531,6 +570,7 @@ bool draw(VkCommandBuffer cmd, unsigned slot, const GxFrame &f) {
     if (!siapkan_kolam()) return false;
     static std::vector<VkPipeline> pipa_frame;
     pipa_frame.clear();
+    rakit_kurang(f);
     for (const GxPipe &k : f.pipa) pipa_frame.push_back(pipeline(k));
     if (!upload(cmd, slot, f)) return false;
     if (!isi(sl.vertex, f.vertex.data(), f.vertex.size(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
@@ -841,6 +881,7 @@ std::vector<GxPipe> baca_daftar(const std::string &path) {
                 bool sama = p.spek[22];
                 for (uint32_t i = 0; i < p.spek[5] && i < 8; i++) sama = sama && p.spek[14 + i] == 61;
                 if (sama) { p.spek[22] = 0; for (uint32_t i = 0; i < 8; i++) p.spek[14 + i] = 0; }
+                rapikan_pipa(p);
                 v.push_back(p);
             }
         fclose(f);
@@ -872,7 +913,14 @@ void gpu_siapkan_shader(const char *bawaan) {
     }
     host_log("[gpu] %u shader disiapkan di awal dalam %llu ms", dibuat, (unsigned long long)((host_us() - t0) / 1000));
 }
-void gpu_catat_shader(const GxFrame &f) { if (ready) for (const GxPipe &k : f.pipa) pipeline(k); }
+void gpu_bantu_shader() {
+    std::unique_lock<std::mutex> l(borongan.kunci);
+    for (;;) {
+        borongan.ada.wait(l, [] { return borongan.ambil < borongan.kerja.size(); });
+        borongan.satu(l);
+    }
+}
+void gpu_catat_shader(const GxFrame &f) { if (ready) rakit_kurang(f); }
 void gpu_simpan_shader() {
     if (!ready || folder.empty() || !berubah.exchange(false)) return;
     std::vector<GxPipe> d;

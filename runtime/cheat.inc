@@ -77,6 +77,25 @@ static void cheat_ruangan(CpuContext *c) {
     if (kali++ < 3) host_log("[cheat] %u senjata ditambahkan ke pedagang", n);
 }
 
+// ---- darah pulih sendiri. Dipanggil dari cPlayer::move, jadi berhenti selama inventaris, jeda, dan muat ruangan.
+// pG: +20404 s16 darah pemain, +20406 s16 maksimum (juga saat memainkan Ashley atau Ada). Pemain yang sudah mati tidak dihidupkan.
+static void cheat_regen() {
+    const float persen = config().regen_health;
+    if (persen <= 0) return;
+    static uint32_t lalu; static float sisa;
+    const uint32_t kini = uint32_t(g_retrace), lewat = kini - lalu;      // 60 per detik
+    lalu = kini;
+    const uint32_t g = MemoryInline::Read32Slow(kPG);
+    if (!g || lewat > 12) { sisa = 0; return; }                          // baru mulai atau sesudah jeda
+    const int darah = int16_t(MemoryInline::Read16Slow(g + 20404)), maks = int16_t(MemoryInline::Read16Slow(g + 20406));
+    if (darah <= 0 || darah >= maks) { sisa = 0; return; }
+    sisa += float(maks) * persen / 100.0f * float(lewat) / 60.0f;
+    const int tambah = int(sisa);
+    if (!tambah) return;
+    sisa -= float(tambah);
+    MemoryInline::Write16Slow(g + 20404, uint16_t(std::min(darah + tambah, maks)));
+}
+
 // ---- QTE. Prompt bertanda 2 (ACTCTR_ENFORCE_EXEC) adalah adegan yang harus dijawab pemain; prompt biasa (pintu, tendang,
 // bicara) tidak memilikinya. Ada 87 prompt QTE di main.dol dan modul, dan jawabannya dibaca dengan tiga cara: checkButton,
 // pemeriksa tombol umum, atau keadaan tombol langsung (melepaskan cengkeraman, beberapa adegan st2 dan st3). Karena itu

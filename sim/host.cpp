@@ -269,6 +269,10 @@ if (word(e) >> 24 != uint32_t(a)) continue;
         } else if (sscanf(b, " musuh %23s", w) == 1) { extern char g_simMusuh[24]; snprintf(g_simMusuh, 24, "%s", w); ms(150);
         } else if (sscanf(b, " karakter %23s", w) == 1) { extern char g_simKarakter[24]; snprintf(g_simKarakter, 24, "%s", w); ms(600);
         } else if (strstr(b, "lukis")) { g_simLukis = !strstr(b, "mati");   // "lukis" / "lukis mati": gambar semua frame, bukan hanya yang dipotret
+        } else if (long d; sscanf(b, " darah %ld", &d) == 1) {   // setel darah pemain, lalu catat pemulihannya selama 7 detik
+            const uint32_t at = word(0x8043D580u) + 20404;
+            poke(at, uint32_t(d) << 16 | (word(at) & 0xFFFF));
+            for (int i = 0; i <= 14; i++) { host_log("[skrip] darah %d / %d retrace %u", int16_t(word(at) >> 16), int16_t(word(at)), word(kRetraceCount)); ms(500); }
         } else if (strstr(b, "simpan")) { extern int g_simSimpan; g_simSimpan = 1; ms(300);   // buka layar simpan seperti mesin tik
         } else if (strstr(b, "isitas")) { extern int g_simIsi; g_simIsi = 1; ms(300);         // tulis isi inventaris ke log
         } else if (strstr(b, "rekam")) { extern int g_simRekam; g_simRekam = 1; ms(300); }
@@ -299,6 +303,26 @@ static void *guest_thread(void *) {
     return nullptr;
 }
 
+// Semua susunan shader yang diminta game, dengan kunci seperti di Switch -> shader_switch.bin (tools/gabung_shader.py)
+static std::vector<GxPipe> g_pipaSwitch;
+static pthread_mutex_t g_pipaLock = PTHREAD_MUTEX_INITIALIZER;
+void sim_catat_pipa(const GxPipe &p) {
+    static GxPipe lalu;
+    if (lalu == p) return;
+    lalu = p;
+    pthread_mutex_lock(&g_pipaLock);
+    if (std::find(g_pipaSwitch.rbegin(), g_pipaSwitch.rend(), p) == g_pipaSwitch.rend()) g_pipaSwitch.push_back(p);
+    pthread_mutex_unlock(&g_pipaLock);
+}
+static void simpan_pipa_switch() {
+    pthread_mutex_lock(&g_pipaLock);
+    if (FILE *f = fopen(bas_path("shader_switch.bin").c_str(), "wb")) {
+        const uint32_t kepala[2] = {0x31584749, sizeof(GxPipe)};
+        fwrite(kepala, 4, 2, f); fwrite(g_pipaSwitch.data(), sizeof(GxPipe), g_pipaSwitch.size(), f); fclose(f);
+    }
+    pthread_mutex_unlock(&g_pipaLock);
+}
+
 int main(int argc, char **argv) {
     if (argc < 5) { fprintf(stderr, "pakai: sim <main.dol> <detik> <fst.bin> <folder files> [skrip]\n"); return 2; }
     const int seconds = atoi(argv[2]);
@@ -313,6 +337,8 @@ int main(int argc, char **argv) {
     muat_arsip(argv[4]);
     if (guest_load_dol(argv[1]) != 0 || guest_load_fst(argv[3], argv[4]) != 0) return 1;
     const bool gambar = layar_init(getenv("SIM_SKALA") ? atoi(getenv("SIM_SKALA")) : 1);
+    if (const char *awal = getenv("SIM_AWAL"); awal && gambar) { pthread_t b; pthread_create(&b, nullptr, [](void *p) -> void * { gpu_siapkan_shader((const char *)p); return nullptr; }, (void *)awal); }
+    for (int i = 0; i < 2 && gambar; i++) { pthread_t b; pthread_create(&b, nullptr, [](void *) -> void * { gpu_bantu_shader(); return nullptr; }, nullptr); }
     pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setstacksize(&at, 256u << 20);
     pthread_t t, s;
     if (pthread_create(&t, &at, guest_thread, nullptr)) { perror("thread"); return 1; }
@@ -340,7 +366,7 @@ int main(int argc, char **argv) {
         }
         if (!gx_take_frame(fr)) { usleep(1000); continue; }
         frame++;
-        if (gambar) { gpu_catat_shader(fr); if (frame % 300 == 0) gpu_simpan_shader(); }
+        if (gambar) { gpu_catat_shader(fr); if (frame % 300 == 0) { gpu_simpan_shader(); simpan_pipa_switch(); } }
         pthread_mutex_lock(&g_potretLock); const std::string nama = g_potret; pthread_mutex_unlock(&g_potretLock);
         // hanya melukis menjelang potret: 12 frame dulu agar salinan EFB terisi
         if (nama.empty()) { sisa = 0; if (!getenv("SIM_LUKIS") && !g_simLukis) continue; }
@@ -355,6 +381,7 @@ int main(int argc, char **argv) {
             pthread_mutex_lock(&g_potretLock); g_potret.clear(); pthread_mutex_unlock(&g_potretLock);
         }
     }
+    simpan_pipa_switch();
     if (profil) profil_tulis();
     guest_status();
     host_log("SIMULASI selesai: %u frame, %u dilukis", frame, dilukis);

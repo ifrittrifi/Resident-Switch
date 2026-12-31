@@ -177,6 +177,19 @@ uint32_t warna_dipakai(const GxPipe &p) {
 }
 }  // namespace
 
+// Game membiarkan sisa nilai lama di register yang tidak dipakai: dari 672 susunan hasil uji hanya 287 yang shadernya berbeda.
+void rapikan_pipa(GxPipe &p) {
+    uint32_t *f = p.spek + GX_SPEK_VERT - 32, tabel = 0;
+    for (uint32_t s = 0; s < f[32] && s < 16; s++) {
+        const uint32_t c = f[33 + s], a = f[49 + s];
+        tabel |= 255u << 8 * (a & 3) | 255u << 8 * (a >> 2 & 3);                                    // tabel tukar warna
+        if ((c & 15) != 14 && (c >> 4 & 15) != 14 && (c >> 8 & 15) != 14 && (c >> 12 & 15) != 14) f[81 + s] &= ~31u;                 // konstanta warna
+        if ((a >> 4 & 7) != 6 && (a >> 7 & 7) != 6 && (a >> 10 & 7) != 6 && (a >> 13 & 7) != 6) f[81 + s] &= ~(31u << 5);            // konstanta alfa
+    }
+    f[97] &= tabel;
+    if (f[118]) f[118] = 1 | (f[118] & 8);      // jenis kabut dibaca dari blok register, bukan dari shader
+}
+
 std::vector<uint32_t> shader_vertex(const GxPipe &p) {
     Rakit r;
     r.ubo_ikat = 0;
@@ -532,11 +545,12 @@ std::vector<uint32_t> shader_fragment(const GxPipe &p) {
         V ze = kabut & 8 ? r.kali(a, z)
                          : r.bagi(r.kali(a, r.k(16777216.f)), r.kurang(b, r.luar(Floor, r.bagi(r.kali(z, r.k(16777215.f)), r.ambil(kb, {3})))));
         V x = r.jepit(r.kurang(ze, c), 0, 1);
-        const uint32_t t = kabut & 7;
-        if (t >= 6) x = r.kurang(r.k(1), x);
-        if (t == 5 || t == 7) x = r.kali(x, x);
-        if (t >= 4) x = r.luar(Exp2, r.kali(x, r.k(-8)));
-        if (t == 4 || t == 5) x = r.kurang(r.k(1), x);
+        // Kelima jenis kabut memakai rumus yang sama dengan bilangan berbeda (blok_tev). Cutscene mengganti jenisnya tiap sudut
+        // kamera; bila jenisnya ikut menentukan shader, puluhan shader harus dirakit di tengah adegan.
+        const V kj = r.isi(TV(kabutj)), kh = r.isi(TV(kabuth));
+        V t = r.tambah(r.ambil(kj, {0}), r.kali(r.ambil(kj, {1}), x));
+        t = r.kali(t, r.tambah(r.ambil(kj, {2}), r.kali(r.ambil(kj, {3}), t)));
+        x = r.tambah(r.tambah(r.ambil(kh, {0}), r.kali(r.ambil(kh, {1}), r.luar(Exp2, r.kali(t, r.k(-8))))), r.kali(r.ambil(kh, {2}), x));
         rgb = r.tambah(rgb, r.kali(r.kurang(r.isi(TV(kabutw), 3), rgb), x));
     }
     // Campuran tanpa tulisan kedalaman maupun alfa: piksel yang sumbangannya di bawah setengah tingkat warna tidak mengubah
