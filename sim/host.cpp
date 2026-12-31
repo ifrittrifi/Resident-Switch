@@ -269,10 +269,10 @@ if (word(e) >> 24 != uint32_t(a)) continue;
         } else if (sscanf(b, " musuh %23s", w) == 1) { extern char g_simMusuh[24]; snprintf(g_simMusuh, 24, "%s", w); ms(150);
         } else if (sscanf(b, " karakter %23s", w) == 1) { extern char g_simKarakter[24]; snprintf(g_simKarakter, 24, "%s", w); ms(600);
         } else if (strstr(b, "lukis")) { g_simLukis = !strstr(b, "mati");   // "lukis" / "lukis mati": gambar semua frame, bukan hanya yang dipotret
-        } else if (long d; sscanf(b, " darah %ld", &d) == 1) {   // setel darah pemain, lalu catat pemulihannya selama 7 detik
+        } else if (long d, e; sscanf(b, " darah %ld %ld", &d, &e) == 2) {   // setel darah pemain dan Ashley, lalu catat 7 detik
             const uint32_t at = word(0x8043D580u) + 20404;
-            poke(at, uint32_t(d) << 16 | (word(at) & 0xFFFF));
-            for (int i = 0; i <= 14; i++) { host_log("[skrip] darah %d / %d retrace %u", int16_t(word(at) >> 16), int16_t(word(at)), word(kRetraceCount)); ms(500); }
+            poke(at, uint32_t(d) << 16 | (word(at) & 0xFFFF)); poke(at + 4, uint32_t(e) << 16 | (word(at + 4) & 0xFFFF));
+            for (int i = 0; i <= 14; i++) { host_log("[skrip] darah %d / %d, ashley %d / %d, retrace %u", int16_t(word(at) >> 16), int16_t(word(at)), int16_t(word(at + 4) >> 16), int16_t(word(at + 4)), word(kRetraceCount)); ms(500); }
         } else if (strstr(b, "simpan")) { extern int g_simSimpan; g_simSimpan = 1; ms(300);   // buka layar simpan seperti mesin tik
         } else if (strstr(b, "isitas")) { extern int g_simIsi; g_simIsi = 1; ms(300);         // tulis isi inventaris ke log
         } else if (strstr(b, "rekam")) { extern int g_simRekam; g_simRekam = 1; ms(300); }

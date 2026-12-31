@@ -45,6 +45,7 @@ inventaris, peta, dan pemutar film (dengan film pola uji buatan sendiri, tanpa s
 | `all_weapon_in_shop` | 25 senjata di pedagang | data pedagang benar; layar toko belum dilihat |
 | `money` | jumlah uang | 0 ke 5.000.000 |
 | `regen_health` | darah pulih sekian persen dari maksimum tiap detik; `false` = mati | 20: 100 ke 1200 dengan laju 240 per detik; berhenti di maksimum; pemain mati tetap mati |
+| `regen_ashley_health` | sama, untuk Ashley yang dikawal; `false` = mati | nilai darahnya pulih sesuai laju dan batas; belum dilihat dengan Ashley di layar |
 | `auto_qte` | tombol QTE tertekan sendiri, sekali atau berulang | batu r10a lolos; QTE lain belum dicoba |
 | `auto_puzzle` | puzzle menyelesaikan dirinya begitu dibuka | logika lulus; belum dilihat di ruangan aslinya |
 | `weapon_swap` | barang yang sedang diangkat di inventaris (X) berganti menjadi senjata: R3 berikutnya, L3 sebelumnya, B batal | spray menjadi Riot Gun, Handgun menjadi Red9; tetap ada sesudah simpan, mulai ulang, dan Load; Red9 menembak |

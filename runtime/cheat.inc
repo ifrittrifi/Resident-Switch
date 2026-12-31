@@ -78,22 +78,27 @@ static void cheat_ruangan(CpuContext *c) {
 }
 
 // ---- darah pulih sendiri. Dipanggil dari cPlayer::move, jadi berhenti selama inventaris, jeda, dan muat ruangan.
-// pG: +20404 s16 darah pemain, +20406 s16 maksimum (juga saat memainkan Ashley atau Ada). Pemain yang sudah mati tidak dihidupkan.
-static void cheat_regen() {
-    const float persen = config().regen_health;
-    if (persen <= 0) return;
-    static uint32_t lalu; static float sisa;
-    const uint32_t kini = uint32_t(g_retrace), lewat = kini - lalu;      // 60 per detik
-    lalu = kini;
-    const uint32_t g = MemoryInline::Read32Slow(kPG);
-    if (!g || lewat > 12) { sisa = 0; return; }                          // baru mulai atau sesudah jeda
-    const int darah = int16_t(MemoryInline::Read16Slow(g + 20404)), maks = int16_t(MemoryInline::Read16Slow(g + 20406));
-    if (darah <= 0 || darah >= maks) { sisa = 0; return; }
+// pG: +20404 s16 darah pemain, +20406 s16 maksimum (juga saat memainkan Ashley atau Ada); +20408 dan +20410 Ashley yang dikawal.
+// Yang sudah mati tidak dihidupkan.
+static void cheat_pulih(uint32_t at, float persen, uint32_t lewat, float &sisa) {
+    const int darah = int16_t(MemoryInline::Read16Slow(at)), maks = int16_t(MemoryInline::Read16Slow(at + 2));
+    if (persen <= 0 || darah <= 0 || darah >= maks) { sisa = 0; return; }
     sisa += float(maks) * persen / 100.0f * float(lewat) / 60.0f;
     const int tambah = int(sisa);
     if (!tambah) return;
     sisa -= float(tambah);
-    MemoryInline::Write16Slow(g + 20404, uint16_t(std::min(darah + tambah, maks)));
+    MemoryInline::Write16Slow(at, uint16_t(std::min(darah + tambah, maks)));
+}
+static void cheat_regen() {
+    const Config &k = config();
+    if (k.regen_health <= 0 && k.regen_ashley_health <= 0) return;
+    static uint32_t lalu; static float sisa[2];
+    const uint32_t kini = uint32_t(g_retrace), lewat = kini - lalu;      // 60 per detik
+    lalu = kini;
+    const uint32_t g = MemoryInline::Read32Slow(kPG);
+    if (!g || lewat > 12) { sisa[0] = sisa[1] = 0; return; }             // baru mulai atau sesudah jeda
+    cheat_pulih(g + 20404, k.regen_health, lewat, sisa[0]);
+    cheat_pulih(g + 20408, k.regen_ashley_health, lewat, sisa[1]);
 }
 
 // ---- QTE. Prompt bertanda 2 (ACTCTR_ENFORCE_EXEC) adalah adegan yang harus dijawab pemain; prompt biasa (pintu, tendang,

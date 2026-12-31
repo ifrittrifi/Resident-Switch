@@ -18,6 +18,6 @@ struct Config {
     bool unlock_everything = false, unlimited_ammo = false, all_weapon_in_shop = false, auto_qte = false, auto_puzzle = false, weapon_swap = false;
     char character[16] = "leon";
     int money = 0;                  // 0 = mati
-    float regen_health = 0;         // persen darah maksimum per detik, 0 = mati
+    float regen_health = 0, regen_ashley_health = 0;    // persen darah maksimum per detik, 0 = mati
 };
 const Config &config();             // dibaca sekali
