@@ -154,6 +154,7 @@ void sim_tumpukan(const char *);
 #include "ios.inc"
 #include "dvd.inc"
 #include "threads.inc"
+#include "sinkron.inc"
 #include "ax.inc"
 #include "gxsync.inc"
 #include "alarm.inc"

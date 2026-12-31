@@ -114,6 +114,13 @@ MAT(80182824, "PSVECNormalize", mat_satuan, c->gpr[4], 12)
 MAT(80167D54, "kulit titik", mat_kulit<2>, c->gpr[3], c->gpr[5] * 6)
 MAT(80167DC8, "kulit normal", mat_kulit<1>, c->gpr[3], c->gpr[5] * 3)
 MAT(801B612C, "akar", mat_akar, 0, 0)
+ASLI(80131094)
+extern "C" void __wrap_func_80131094(CpuContext *c) {   // penClothAtCkParallel
+#ifndef __SWITCH__
+    if (g_ujiMat) { mat_uji_kain(c, __real_func_80131094); return; }
+#endif
+    if (!mat_kain(c)) __real_func_80131094(c);
+}
 
 // SCGetAspectRatio: layar Switch selalu 16:9 dan perender mengisi seluruh layar. Setelan Wii tidak ada di port, jadi tanpa ini
 // game mengira TV-nya 4:3, menggambar dengan proyeksi 4:3, lalu gambarnya tertarik 1,33x ke samping.
@@ -191,6 +198,7 @@ extern "C" void __wrap_func_8011C310(CpuContext *c) { kar_jurus_gerak(c); __real
 ASLI(80072B00)
 extern "C" void __wrap_func_80072B00(CpuContext *c) {   // cPlayer::move: jurus membaca pl_type untuk waktu, jangkauan, dan efeknya
     cheat_regen();
+    kar_cekik(c->gpr[3]);
     const uint8_t t = kar_tipe();
     if (!t || !kar_jurus_jalan(c->gpr[3])) { __real_func_80072B00(c); return; }
     const uint32_t a = t32(kPG) + 20424;
@@ -288,3 +296,28 @@ extern "C" void __wrap_func_80067150(CpuContext *c) {
 #endif
     if (!kar_kain(c, false)) __real_func_80067150(c);
 }   // kain Leon: gerakkan
+// penyelaras cutscene (sinkron.inc)
+ASLI(800F2D14)
+extern "C" void __wrap_func_800F2D14(CpuContext *c) { const uint32_t lama = g_skJalan; g_skJalan = c->gpr[3]; __real_func_800F2D14(c); g_skJalan = lama ? lama : g_skJalan; }   // Event::Run
+ASLI(800F5704)
+extern "C" void __wrap_func_800F5704(CpuContext *c) {   // Event::CalNextFrame
+    sinkron_langkah(c->gpr[3]);
+#ifndef __SWITCH__
+    // SIM_JEDA=1: buat game tersendat dengan sengaja (1 detik sekali, lalu 100 frame yang terlambat) untuk menguji penyelarasnya
+    if (static const bool jeda = getenv("SIM_JEDA"); jeda && g_sk.bunyi) {
+        const uint64_t sampai = host_us() + (g_sk.frame == 300 ? 1000000 : g_sk.frame >= 900 && g_sk.frame < 1000 ? 38000 : 0);
+        while (host_us() < sampai) sela(c);
+    }
+#endif
+    __real_func_800F5704(c);
+}
+ASLI(800F7724)
+extern "C" void __wrap_func_800F7724(CpuContext *c) { sinkron_habis(c->gpr[4]); __real_func_800F7724(c); }        // EventMgr::DelEvt
+ASLI(800F816C)
+extern "C" void __wrap_func_800F816C(CpuContext *c) {   // EventMgr::EvtSndStrPlay: kembali saat alirannya siap dan dimulai
+    host_log("[sinkron] aliran %d blok %d cara %d", int(c->gpr[6]), int(c->gpr[5]), int(c->gpr[7]));
+    g_sk.sela++; __real_func_800F816C(c); g_sk.sela = 0;
+    sinkron_mulai();
+}
+ASLI(8011A158)
+extern "C" void __wrap_func_8011A158(CpuContext *c) { kar_cekik_matriks(c, __real_func_8011A158); }     // cModel::partsWorldCalc: lengan musuh yang memegang Ada

@@ -82,7 +82,7 @@ punya data (ashley*, luis, police*, leon2, leon3) memakai jurus Leon. Diuji di s
 tombol A beserta tulisannya untuk ada, ada2, ada3, ada4, hunk, wesker, krauser; jurus ke musuh berlutut untuk ada, ada3, hunk, wesker; lutut
 Krauser. Jenis musuh lain memakai tabel yang sama tetapi belum diuji satu per satu, dan belum ada uji di Switch.
 
-Panjang rangka disamakan dengan Leon supaya pegangan musuh dan benda pas, pisau digeser ke genggaman, dan kain memakai perhitungan yang sudah ada di `main.dol`.
+Panjang rangka disamakan dengan Leon supaya pegangan musuh dan benda pas, kecuali Ada: tingginya asli dan lengan musuh yang digeser ke lehernya (`kar_cekik`), pisau digeser ke genggaman, dan kain memakai perhitungan yang sudah ada di `main.dol`.
 Perintah skrip simulasi: `karakter NAMA` dan `senjata ID` (heksadesimal).
 
 `auto_puzzle` (`runtime/teka_teki.inc`): lambang pintu r105, simbol r108/r118, lampu gereja r117, panel lukisan r209, lukisan geser
@@ -114,6 +114,10 @@ lambang Salazar) atau aksi (derek r30b, lift, saklar) tidak termasuk. `SIM_UJI_T
    karena sekitar 80 shader dirakit di tengah adegan. Perbaikan, lulus di simulasi dan belum di Switch: register yang tidak dibaca shader
    dan jenis kabut tidak lagi menggandakan shader (`rapikan_pipa`); 357 susunan dari simulasi ikut di NRO dan disiapkan sejak layar
    judul (`runtime/shader_awal.bin`, dibuat `tools/gabung_shader.py`); yang masih kurang dirakit bersama dua thread pembantu.
+   Cutscene dan suara (31-12-2026): naskah cutscene maju per frame, suaranya menurut waktu nyata. Gaun Ada dihitung 10 putaran, bukan 2
+   seperti cutscene aslinya, sehingga gambarnya tertinggal 2-3 detik; sudah diperbaiki, dan tabrakan kain kini versi asli mesin.
+   `runtime/sinkron.inc` menahan suara bila gambar tetap tersendat (tanpa melewati frame) dan mencatat `[sinkron]` di log.
+   Simulasi: 15 karakter di adegan mobil selisih paling banyak 0,1 detik tanpa penahan. Belum di Switch.
 4. **Boot di Switch**, lalu kontroler, save, suara, video.
 5. **Ukur dan percepat.**
 

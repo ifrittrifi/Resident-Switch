@@ -69,6 +69,68 @@ template <int PANJANG> static bool mat_kulit(CpuContext *c) {
     }
     return true;
 }
+// penClothAtCkParallel: r3 dan r4 = kedua ujung satu ruas kain, r5 = bentuk tabrakan tubuh. Gaun Ada memanggilnya ribuan kali per
+// frame (68% CPU cutscene di simulasi). Bukan salinan bit demi bit: selisih pembulatannya jauh di bawah ukuran yang terlihat.
+static bool mat_kain(CpuContext *c) {
+    if (!c->gpr[5]) return true;
+    uint8_t *q0 = mtulis(c->gpr[3], 12), *q1 = mtulis(c->gpr[4], 12);
+    const uint8_t *w = guest_ptr(c->gpr[5], 8);
+    if (!q0 || !q1 || !w) return false;
+    const uint32_t n = mbe(w);
+    if (n > 256) return false;
+    const uint8_t *a = guest_ptr(mbe(w + 4), n * 0x84);
+    if (!a) return n == 0;
+    struct V { float x, y, z; };
+    auto satuan = [](V v) { const float s = 1.0f / __builtin_sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); return V{v.x * s, v.y * s, v.z * s}; };
+    auto kali = [](const uint8_t *m, const V &v) {
+        V h; float *k = &h.x;
+        for (int i = 0; i < 3; i++) k[i] = mf(m + i * 16) * v.x + mf(m + i * 16 + 4) * v.y + mf(m + i * 16 + 8) * v.z + mf(m + i * 16 + 12);
+        return h;
+    };
+    V p0{mf(q0), mf(q0 + 4), mf(q0 + 8)}, p1{mf(q1), mf(q1 + 4), mf(q1 + 8)};
+    V d{p0.x - p1.x, p0.y - p1.y, p0.z - p1.z};
+    if (d.x == 0 && d.y == 0 && d.z == 0) d.y = 1;
+    const V nd = satuan(d);
+    const float panjang = d.x * d.x + d.y * d.y + d.z * d.z, balik = 1.0f / panjang;
+    if (!(panjang > 0)) return false;
+    bool ubah = false;
+    for (uint32_t i = 0; i < n; i++, a += 0x84) {
+        const float R = mf(a + 0x7C), rr = R * R;
+        if (!mbe(a)) {                                   // bola
+            const V o{mf(a + 0x64), mf(a + 0x68), mf(a + 0x6C)}, e{o.x - p1.x, o.y - p1.y, o.z - p1.z};
+            const float dot = e.x * d.x + e.y * d.y + e.z * d.z, t = dot * balik;
+            V v{nd.x * t - e.x, nd.y * t - e.y, nd.z * t - e.z};
+            const float j = v.x * v.x + v.y * v.y + v.z * v.z;
+            if (j >= rr) continue;
+            const V f{o.x - p0.x, o.y - p0.y, o.z - p0.z};
+            if (e.x * e.x + e.y * e.y + e.z * e.z > rr && f.x * f.x + f.y * f.y + f.z * f.z > rr && (dot < 0 || dot >= panjang)) continue;
+            const float dorong = R - __builtin_sqrtf(j);
+            if (v.x == 0 && v.y == 0 && v.z == 0) v.y = 1;
+            v = satuan(v);
+            v = {v.x * dorong, v.y * dorong, v.z * dorong};
+            p1 = {p1.x + v.x, p1.y + v.y, p1.z + v.z}; p0 = {p0.x + v.x, p0.y + v.y, p0.z + v.z};
+        } else {                                         // tabung
+            V l1 = kali(a + 0x34, p1), l0 = kali(a + 0x34, p0);
+            const V e{l0.x - l1.x, l0.y - l1.y, l0.z - l1.z};
+            const float dot = -l1.x * e.x - l1.z * e.z, datar = e.x * e.x + e.z * e.z;
+            if (l1.x * l1.x + l1.z * l1.z > rr && l0.x * l0.x + l0.z * l0.z > rr && (dot < 0 || dot >= datar)) continue;
+            const float t = dot / datar;
+            const V u = satuan(e);
+            V q{u.x * t + l1.x, u.y * t + l1.y, u.z * t + l1.z};
+            if (!(q.y >= 0) || q.y > mf(a + 0x80)) continue;
+            q.y = 0;
+            const float j = q.x * q.x + q.z * q.z;
+            if (j >= rr || (q.x == 0 && q.z == 0)) continue;
+            const float dorong = R - __builtin_sqrtf(j);
+            q = satuan(q);
+            l1.x += q.x * dorong; l1.z += q.z * dorong; l0.x += q.x * dorong; l0.z += q.z * dorong;
+            p1 = kali(a + 4, l1); p0 = kali(a + 4, l0);
+        }
+        ubah = true;
+    }
+    if (ubah) { mt(q0, p0.x); mt(q0 + 4, p0.y); mt(q0 + 8, p0.z); mt(q1, p1.x); mt(q1 + 4, p1.y); mt(q1 + 8, p1.z); }
+    return true;
+}
 // __ieee754_sqrt: pustaka C game menghitungnya bit demi bit. Keduanya dibulatkan benar, jadi hasilnya sama persis
 static bool mat_akar(CpuContext *c) {
     const double x = c->fpr[1].d;
@@ -100,6 +162,20 @@ static void mat_uji(const char *nama, CpuContext *c, bool (*baru)(CpuContext *),
     if (++kali == 1000 || kali % 5000000 == 0) host_log("[mat] %s: %llu kali, %llu beda", nama, (unsigned long long)kali, (unsigned long long)beda);
 }
 static const bool g_ujiMat = getenv("SIM_UJI_MAT");
+// kain: bandingkan selisih terbesar, bukan bitnya
+static void mat_uji_kain(CpuContext *c, void (*asli)(CpuContext *)) {
+    static uint64_t kali, lebih, tertabrak; static float maks;
+    uint8_t *p[2] = {mtulis(c->gpr[3], 12), mtulis(c->gpr[4], 12)}, semula[2][12], h[2][12];
+    const CpuContext awal = *c;
+    for (int i = 0; i < 2; i++) std::memcpy(semula[i], p[i], 12);
+    mat_kain(c);
+    for (int i = 0; i < 2; i++) { std::memcpy(h[i], p[i], 12); std::memcpy(p[i], semula[i], 12); }
+    *c = awal; asli(c);
+    float b = 0; for (int i = 0; i < 2; i++) for (int k = 0; k < 12; k += 4) b = std::max(b, std::fabs(mf(p[i] + k) - mf(h[i] + k)));
+    if (std::memcmp(semula, p[0], 12)) tertabrak++;
+    maks = std::max(maks, b); if (b > 0.5f) lebih++;
+    if (++kali % 1000000 == 0) host_log("[mat] kain %llu kali, %llu tertabrak, selisih maks %.4f mm, lebih dari 0,5 mm: %llu", (unsigned long long)kali, (unsigned long long)tertabrak, maks, (unsigned long long)lebih);
+}
 #define MAT(alamat, nama, baru, hasil, n) ASLI(alamat) \
     extern "C" void __wrap_func_##alamat(CpuContext *c) { \
         if (g_ujiMat) mat_uji(nama, c, baru, __real_func_##alamat, hasil, n); \

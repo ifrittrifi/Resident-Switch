@@ -10,13 +10,15 @@ static inline uint32_t ax_r32(const uint8_t *p) { return (ax_r16(p) << 16) | ax_
 static inline void ax_w16(uint8_t *p, uint32_t v) { p[0] = v >> 8; p[1] = v; }
 static inline int32_t ax_clamp(int32_t v) { return v > 32767 ? 32767 : v < -32768 ? -32768 : v; }
 
-static void ax_voice(uint8_t *pb, int32_t *left, int32_t *right) {
+// laju: pengali kecepatan aliran cutscene (sinkron.inc); keras0 ke keras1: diredam halus saat aliran ditahan dan dilanjutkan
+static void ax_voice(uint8_t *pb, int32_t *left, int32_t *right, double laju = 1, int keras0 = 96, int keras1 = 96) {
     const uint32_t format = ax_r16(pb + 112), loop = ax_r32(pb + 114), end = ax_r32(pb + 118);
     const bool looping = ax_r16(pb + 110), stream = ax_r16(pb + 18);
     uint32_t cur = ax_r32(pb + 122), ps = ax_r16(pb + 160);
     int32_t yn1 = ax_s16(pb + 162), yn2 = ax_s16(pb + 164);
     uint32_t ratio = ax_r16(pb + 8) == 2 ? 0x10000u : ax_r32(pb + 166), frac = ax_r16(pb + 170);
     if (ratio > 0x80000u) ratio = 0x80000u;
+    if (laju != 1) ratio = uint32_t(ratio * laju + 0.5);
     int32_t h[4];
     for (int i = 0; i < 4; i++) h[i] = ax_s16(pb + 172 + i * 2);
     bool run = true;
@@ -63,7 +65,8 @@ static void ax_voice(uint8_t *pb, int32_t *left, int32_t *right) {
     for (int i = 0; i < 96 && run; i++) {
         for (frac += ratio; frac >= 0x10000u; frac -= 0x10000u) { h[0] = h[1]; h[1] = h[2]; h[2] = h[3]; h[3] = next(); }
         const int32_t s = h[2] + (int32_t)(((int64_t)(h[3] - h[2]) * frac) >> 16);
-        const int32_t e = (int32_t)(((int64_t)s * ve) >> 15);
+        int32_t e = (int32_t)(((int64_t)s * ve) >> 15);
+        if (keras0 != 96 || keras1 != 96) e = e * (keras0 + (keras1 - keras0) * i / 96) / 96;
         left[i] += (int32_t)(((int64_t)e * vl) >> 15);
         right[i] += (int32_t)(((int64_t)e * vr) >> 15);
         ramp(ve, dve); ramp(vl, dl); ramp(vr, dr);
@@ -87,10 +90,20 @@ static void ax_frame(CpuContext *c) {
     const uint32_t base = MemoryInline::Read32Slow(kAXPB), count = MemoryInline::Read32Slow(kAXJumlahVoice);
     int32_t left[96] = {}, right[96] = {};
     int active = 0;
+    uint8_t *jalan[96];
+    bool aliran = false;
     for (uint32_t i = 0; base && i < count && i < 96; i++) {
         uint8_t *pb = const_cast<uint8_t *>(guest_ptr(base + i * 320, 320));
-        if (pb && ax_r16(pb + 16) == 1) { ax_voice(pb, left, right); active++; }
+        if (pb && ax_r16(pb + 16) == 1) { jalan[active++] = pb; aliran |= ax_r16(pb + 18) != 0; }
     }
+    static double lajuLalu = 1;
+    const double laju = sinkron_laju(aliran);
+    for (int i = 0; i < active; i++) {
+        if (!ax_r16(jalan[i] + 18)) ax_voice(jalan[i], left, right);
+        else if (laju > 0) ax_voice(jalan[i], left, right, laju, lajuLalu > 0 ? 96 : 0, 96);
+        else if (lajuLalu > 0) ax_voice(jalan[i], left, right, 1, 96, 0);
+    }
+    lajuLalu = laju;
     static bool heard;
     if (active && !heard) { heard = true; host_log("[suara] voice pertama berbunyi"); }
     int16_t out[192];
