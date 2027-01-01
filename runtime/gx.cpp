@@ -286,6 +286,13 @@ extern "C" void gx_draw_done(void) {
 }
 extern "C" void gx_get_stats(GxStats *out) { *out = st; }
 extern "C" uint64_t gx_tunggu_layar(void) { return g_tunggu_layar; }
+bool gx_frame_siap(uint64_t *umur_us) {
+    pthread_mutex_lock(&front_lock);
+    const bool ada = g_has_ready;
+    *umur_us = ada ? host_us() - g_siapSejak : 0;
+    pthread_mutex_unlock(&front_lock);
+    return ada;
+}
 bool gx_take_frame(GxFrame &out) {
     pthread_mutex_lock(&front_lock);
     const bool fresh = g_has_ready;

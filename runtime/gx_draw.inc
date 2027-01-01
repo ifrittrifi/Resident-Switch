@@ -8,6 +8,7 @@ uint32_t kotor_xf = ~0u;           // bagian BlokXf yang harus diisi ulang: bit 
 GxFrame g_build, g_ready;          // sedang disusun / siap diambil thread tampilan
 void tahan_tekstur(std::shared_ptr<const GxTexture> t) { g_build.tekstur.push_back(std::move(t)); }
 bool g_has_ready;
+uint64_t g_siapSejak;     // kapan g_ready terisi
 pthread_mutex_t front_lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_cond_t front_cond = PTHREAD_COND_INITIALIZER;
 uint64_t g_tunggu_layar;           // lama pengurai menunggu frame sebelumnya diambil GPU
@@ -821,6 +822,7 @@ void terbitkan() {
     const size_t banyak = g_build.perintah.size();
     std::swap(g_ready, g_build);
     g_has_ready = true;
+    g_siapSejak = host_us();
     pthread_mutex_unlock(&front_lock);
     catat_lonjak(t1, t1 - t0, banyak);
     g_build.bersih();

@@ -122,6 +122,10 @@ lambang Salazar) atau aksi (derek r30b, lift, saklar) tidak termasuk. `SIM_UJI_T
    game baru dan thread host lamanya tidak pernah dilepas (85 buah). Sekarang dipakai ulang (`threads.inc`; simulasi: 184 thread game, 12
    thread host). Pertempuran r100 berjalan 24-28 fps; di simulasi beban lebih Ada berasal dari kain gaunnya (10 putaran x 35 bola), yang
    sekarang ditolak empat bola sekaligus (`mat_kain`, `mat_bola`): selisih CPU thread utama terhadap Leon 58% menjadi 7-17%. Belum diuji di Switch.
+   Hasil Switch kelima (01-01-2027, log versi a9793fd, Ada): 4 menit, inventaris dan r100 awal; thread host berhenti di 13, akses salah 0,
+   29,1-30 fps (pertempuran desa belum terulang). Jarak antarframe di hutan belum rata (sampai 1x=35 2x=80 3x=35) karena jam game dan
+   layar terpisah; `runtime/irama.h` menahan frame yang terlalu cepat satu penyegaran, tanpa melewati frame. Baru diuji dengan model waktu;
+   di log Switch lihat `1x`, `3x`, dan `ditahan` pada baris `[irama]`.
    Simulasi: 15 karakter di adegan mobil selisih paling banyak 0,1 detik tanpa penahan. Belum di Switch.
 4. **Boot di Switch**, lalu kontroler, save, suara, video.
 5. **Ukur dan percepat.**

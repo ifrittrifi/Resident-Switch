@@ -4,6 +4,7 @@
 #include "host.h"
 #include "config.h"
 #include "gpu.h"
+#include "irama.h"
 #include <mesabo2/mesabo2.h>
 #include <switch.h>
 #include <stdarg.h>
@@ -239,22 +240,26 @@ int main(int, char **) {
         if (g_halted) mesabo2_clear(&vk, &f, 0.5f, 0.0f, 0.0f, 1.0f);
         else {
             // CPU sudah menyiapkan daftar perintah; di sini hanya direkam, pikselnya dikerjakan GPU
-            // Frame baru selalu langsung diambil: menahannya membuat game ikut menunggu dan berjalan setengah kecepatan.
+            // Frame baru langsung diambil, kecuali yang datang terlalu cepat sesudah frame telat (irama.h)
             static uint64_t diambil, jendela;
-            static unsigned irama[4], baru;   // berapa frame yang tampil 1, 2, 3, atau 4+ penyegaran layar (waktu nyata)
-            const bool fresh = gx_take_frame(frame);
+            static Irama rata;
+            static unsigned irama[4], baru, ditahan;   // berapa frame yang tampil 1, 2, 3, atau 4+ penyegaran layar (waktu nyata)
+            const uint64_t kini = host_us(), lama = (kini - diambil + 8333) / 16667;
+            uint64_t umur;
+            const bool tahan = gx_frame_siap(&umur) && rata.tahan(uint32_t(std::min<uint64_t>(lama, 99)), umur);
+            ditahan += tahan;
+            const bool fresh = !tahan && gx_take_frame(frame);
             if (fresh) {
-                const uint64_t kini = host_us(), lama = (kini - diambil + 8333) / 16667;
+                rata.ambil(uint32_t(std::min<uint64_t>(lama, 99)));
                 if (diambil) irama[lama > 4 ? 3 : lama < 1 ? 0 : lama - 1]++;
                 diambil = kini;
                 baru++;
             }
             if (tick % 300 == 0 && tick <= 36000) {
-                const uint64_t kini = host_us();
-                host_log("[irama] fps=%.1f 1x=%u 2x=%u 3x=%u 4x+=%u gpu puncak=%.1f ms", jendela ? baru * 1e6 / double(kini - jendela) : 0.0, irama[0], irama[1], irama[2], irama[3], g_gpuPuncak / 1000.0);
+                host_log("[irama] fps=%.1f 1x=%u 2x=%u 3x=%u 4x+=%u ditahan=%u gpu puncak=%.1f ms", jendela ? baru * 1e6 / double(kini - jendela) : 0.0, irama[0], irama[1], irama[2], irama[3], ditahan, g_gpuPuncak / 1000.0);
                 gpu_catat_berat();
                 jendela = kini;
-                baru = 0;
+                baru = ditahan = 0;
                 g_gpuPuncak = 0;
                 irama[0] = irama[1] = irama[2] = irama[3] = 0;
             }

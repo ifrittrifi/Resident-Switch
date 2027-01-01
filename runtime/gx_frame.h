@@ -64,3 +64,4 @@ struct GxFrame {
     void bersih() { vertex.clear(); reg.clear(); indeks.clear(); pipa.clear(); perintah.clear(); tekstur.clear(); }
 };
 bool gx_take_frame(GxFrame &out);
+bool gx_frame_siap(uint64_t *umur_us);                 // ada frame yang belum diambil, dan sudah berapa lama siap
