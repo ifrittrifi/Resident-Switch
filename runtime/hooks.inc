@@ -317,8 +317,6 @@ extern "C" void __wrap_func_80067150(CpuContext *c) {
     if (!kar_kain(c, false)) __real_func_80067150(c);
 }   // kain Leon: gerakkan
 // penyelaras cutscene (sinkron.inc)
-ASLI(800F2D14)
-extern "C" void __wrap_func_800F2D14(CpuContext *c) { const uint32_t lama = g_skJalan; g_skJalan = c->gpr[3]; __real_func_800F2D14(c); g_skJalan = lama ? lama : g_skJalan; }   // Event::Run
 ASLI(800F5704)
 extern "C" void __wrap_func_800F5704(CpuContext *c) {   // Event::CalNextFrame
     sinkron_langkah(c->gpr[3]);
@@ -336,8 +334,15 @@ extern "C" void __wrap_func_800F7724(CpuContext *c) { sinkron_habis(c->gpr[4]); 
 ASLI(800F816C)
 extern "C" void __wrap_func_800F816C(CpuContext *c) {   // EventMgr::EvtSndStrPlay: kembali saat alirannya siap dan dimulai
     host_log("[sinkron] aliran %d blok %d cara %d", int(c->gpr[6]), int(c->gpr[5]), int(c->gpr[7]));
+    const uint32_t evtMgr = c->gpr[3], nama = c->gpr[4], blok = c->gpr[5], cara = c->gpr[7];
     g_sk.sela++; __real_func_800F816C(c); g_sk.sela = 0;
-    sinkron_mulai();
+    if (!blok || !cara) return;                       // musik ruangan, atau suara yang memang tidak mengikuti gambar
+    const uint32_t r1 = c->gpr[1], keluar = r1 - 0x20;
+    c->gpr[1] = r1 - 0x40;                            // EventMgr::GetEvt(nama, &evt): pemilik alirannya
+    MemoryInline::Write32Slow(keluar, 0);
+    const bool ada = panggil(c, func_800F771C, evtMgr, nama, keluar) == 1;
+    c->gpr[1] = r1;
+    sinkron_mulai(ada ? t32(keluar) : 0);
 }
 ASLI(8011A158)
 extern "C" void __wrap_func_8011A158(CpuContext *c) { kar_matriks(c, __real_func_8011A158); }     // cModel::partsWorldCalc: pinggul karakter dan lengan musuh yang memegangnya

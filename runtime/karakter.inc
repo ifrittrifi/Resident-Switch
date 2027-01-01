@@ -45,6 +45,7 @@ static const Karakter kKarakterDaftar[] = {
 extern "C" void func_80119884(CpuContext *);   // cModel::modelInit(bin, tpl)
 extern "C" void func_8011B624(CpuContext *);   // ModInfoMgr.create(bin, tpl)
 extern "C" void func_8011A628(CpuContext *);   // cModel::addModel(info)
+extern "C" void func_800F771C(CpuContext *);   // EventMgr::GetEvt(nama, &evt)
 extern "C" void func_8006386C(CpuContext *);   // setTevScaleGroup(1)
 extern "C" void func_80066610(CpuContext *);   // cPlBody::setKnife(tampil)
 extern "C" void func_8011A95C(CpuContext *);   // cModel::deleteModelInfo(info)

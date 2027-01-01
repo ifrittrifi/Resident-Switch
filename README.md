@@ -126,6 +126,12 @@ lambang Salazar) atau aksi (derek r30b, lift, saklar) tidak termasuk. `SIM_UJI_T
    29,1-30 fps (pertempuran desa belum terulang). Jarak antarframe di hutan belum rata (sampai 1x=35 2x=80 3x=35) karena jam game dan
    layar terpisah; `runtime/irama.h` menahan frame yang terlalu cepat satu penyegaran, tanpa melewati frame. Baru diuji dengan model waktu;
    di log Switch lihat `1x`, `3x`, dan `ditahan` pada baris `[irama]`.
+   Kesalahan pada cf73177 sampai 738f711: penyelaras memakai cutscene pertama sejak game menyala sebagai pemilik semua aliran, jadi mulai
+   cutscene kedua suara ditahan sekitar 2,85 detik dan tertinggal sampai adegan habis. Angka "121 ms" pada hasil keempat hanya untuk adegan
+   mobil; kedua log itu tidak memuat laporan untuk `aliran 2` dan `9`, dan itu seharusnya dibaca sebagai tanda kesalahan. Sekarang
+   pemiliknya dicari dari nama cutscene (EventMgr::GetEvt), suara tidak pernah ditahan sebelum langkah naskahnya terlihat, dan tiap aliran
+   melapor tiap 10 detik dan saat selesai (`TIDAK TERUKUR` bila langkahnya tidak ada). Simulasi: 13 aliran berurutan dalam satu sesi,
+   selisih paling jauh 19 ms. `aliran 9` dan `31` belum terukur sampai habis. Belum diuji di Switch.
    Simulasi: 15 karakter di adegan mobil selisih paling banyak 0,1 detik tanpa penahan. Belum di Switch.
 4. **Boot di Switch**, lalu kontroler, save, suara, video.
 5. **Ukur dan percepat.**
